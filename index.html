@@ -420,6 +420,94 @@ header{height:62px;padding:0 12px}h1{font-size:18px;letter-spacing:0}.brand img{
 @media(max-height:520px) and (orientation:landscape){
  #shipNotice{bottom:14px;left:12px;max-width:calc(100% - 255px);transform:none;padding:6px 9px;font-size:12px}
 }
+
+#playSea{padding:0 11px;background:#b1edcb;box-shadow:0 4px var(--ink),inset 0 -3px #64c5a1;white-space:nowrap}
+#playSea:hover{background:#8fe4bb}
+#playSea img{width:28px;height:21px}
+#voyage{padding:16px 19px 18px;width:min(744px,96vw,calc(149dvh - 325px));min-width:min(96vw,335px);max-height:96dvh;overflow:auto;overscroll-behavior:contain}
+#voyage::backdrop{background:#112941b0}
+#voyage .seaTop{gap:4px;margin-bottom:13px}
+#skipper{width:36px}
+#voyage h2{font-size:22px;font-weight:1000;letter-spacing:1px;gap:8px}
+.seaButtons{display:flex;gap:8px}
+#voyage .icon{width:35px;height:34px}
+#seaHUD{background:var(--ink);border-radius:8px 8px 0 0;display:grid;grid-template-columns:repeat(4,1fr);color:#fffdf1;padding:10px 0}
+#seaHUD div{display:flex;align-items:center;justify-content:center;gap:10px;line-height:1.2}
+#seaHUD div+div{border-left:1px solid #50708c}
+#seaHUD span{font-size:14px;font-weight:bold;color:#cfe9fa}
+#seaHUD b{font-size:18px;font-variant-numeric:tabular-nums}
+#seaHUD #points{color:#ffdf64}
+#seaHUD #clock.low{color:#ff9980}
+#seaStage{position:relative;border:3px solid var(--ink);border-top:0;border-radius:0 0 6px 6px;overflow:hidden;background:#39b4e4}
+#gameSea{width:100%;height:auto;cursor:crosshair;touch-action:none;user-select:none;image-rendering:pixelated}
+#seaOverlay{position:absolute;inset:0;background:#102b4659;display:grid;place-items:center;text-align:center;padding:7px}
+#seaOverlay>div{border:3px solid var(--ink);border-radius:8px;background:var(--cream);padding:15px 24px;box-shadow:0 5px var(--ink)}
+#seaResult{font-size:22px}
+#seaSummary{font-size:15px;line-height:1.5;margin-top:5px;font-weight:bold}
+#seaInfo,.seaFoot{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#seaInfo{margin:10px 0 12px;padding:0 0 10px;border-bottom:2px dashed #c0cbc6;font-size:15px;font-weight:900}
+#seaTask.alert{color:#b73223}
+#seaBest{font-size:14px;color:#674619;white-space:nowrap;background:#fff0bb;padding:4px 8px;border-radius:4px}
+#pilotHelp{color:#41576b;font-size:14px;font-weight:600;line-height:1.6}
+#voyage #seaControl{margin:0 0 3px;width:auto;min-width:126px;font-weight:900;background:var(--yellow);box-shadow:0 4px var(--ink),inset 0 -3px #efa62e}
+#voyage #seaControl:hover{background:#ffe889}
+@media(min-width:721px){
+ header #modes{position:static;transform:none}
+ header #status{display:none}
+}
+@media(min-width:1390px){header #status{display:block}}
+@media(min-width:721px) and (max-width:1120px){
+ #playSea{padding:0 10px}
+ #playSea img,#modes button svg{display:none}
+ #modes button{padding:0 10px}
+}
+@media(min-width:721px) and (max-width:880px){
+ #playSea{width:42px;padding:0}
+ #playSea img{display:block}
+ #playSea b,header #audio{display:none}
+ #modes button{padding:0 7px}
+}
+@media(max-width:720px){
+ #playSea{padding:0 8px;font-size:13px}
+ #playSea img{display:none}
+ header .tools{gap:6px}
+}
+@media(max-width:515px){
+ #audio{display:none}
+ #playSea{padding:0 7px}
+ #voyage{padding:11px 10px 13px}
+ #voyage h2{font-size:18px;gap:6px}
+ #skipper{width:28px}
+ #seaHUD{padding:8px 0}
+ #seaHUD div{flex-direction:column;gap:3px}
+ #seaHUD span,#seaBest,#pilotHelp{font-size:12px}
+ #seaHUD b{font-size:16px}
+ #seaInfo{font-size:14px;align-items:start}
+ #seaBest{padding:3px 5px}
+ #voyage #seaControl{min-width:82px;flex:none;height:40px;padding:0 7px}
+ #seaOverlay>div{padding:10px}
+ #seaSummary{font-size:13px}
+ #seaResult{font-size:18px}
+}
+@media(max-width:396px){header h1{font-size:16px}header .brand img{width:27px}header .brand{gap:4px}}
+@media(max-width:360px){header .brand img{display:none}#playSea{padding:0 5px}header .tools{gap:4px}}
+@media(max-height:520px) and (orientation:landscape){
+ #voyage{min-width:0;width:min(98vw,calc(150dvh + 98px));padding:7px 9px;grid-template-columns:minmax(0,1fr) 165px;gap:6px 10px}
+ #voyage[open]{display:grid}
+ #voyage .seaTop{grid-column:1/-1;margin:0 0 3px}
+ #voyage h2{font-size:16px}
+ #skipper{width:24px}
+ #voyage .icon{width:30px;height:29px}
+ #seaStage{grid-row:2/5;border:2px solid;border-radius:6px;align-self:center}
+ #seaHUD{grid-template-columns:1fr 1fr;gap:8px 0;border-radius:5px}
+ #seaHUD div{gap:2px;flex-direction:column}
+ #seaHUD b{font-size:14px}
+ #seaHUD span,#seaBest,#pilotHelp,#seaInfo{font-size:12px}
+ #seaInfo,.seaFoot{flex-direction:column;align-items:stretch;gap:6px;margin:0;border:none;padding:0}
+ #voyage #seaControl{height:33px}
+ #modes button svg{display:none}
+}
+@media(max-height:370px) and (orientation:landscape){#pilotHelp{display:none}}
 </style>
 </head>
 <body>
@@ -431,7 +519,7 @@ header{height:62px;padding:0 12px}h1{font-size:18px;letter-spacing:0}.brand img{
   <button data-mode="demand" aria-pressed="false" aria-label="需求地圖"><i data-i="demand"></i>需求</button>
   <button data-mode="balance" aria-pressed="false" aria-label="供需地圖"><i data-i="balance"></i>供需</button>
  </nav>
- <div class="tools"><button id="status">行情來源</button><button class="frame" id="updateNow" title="重新查詢 WTI 與布蘭特"><i data-i="sync"></i><b>更新報價</b></button><button id="audio" class="frame icon" aria-label="開啟音效" title="開啟音效"><i data-i="muted"></i></button><button class="frame icon" id="about" aria-label="資料來源與說明" title="資料來源與說明"><i data-i="info"></i></button></div>
+ <div class="tools"><button id="status">行情來源</button><button id="playSea" class="frame" aria-label="小遊戲" title="小遊戲 · 油輪小船長" aria-haspopup="dialog"><img alt=""><b>小遊戲</b></button><button class="frame" id="updateNow" title="重新查詢 WTI 與布蘭特"><i data-i="sync"></i><b>更新報價</b></button><button id="audio" class="frame icon" aria-label="開啟音效" title="開啟音效"><i data-i="muted"></i></button><button class="frame icon" id="about" aria-label="資料來源與說明" title="資料來源與說明"><i data-i="info"></i></button></div>
 </header><div id="quoteNote" role="status" aria-live="polite" hidden></div>
 <main id="viewer" data-mode="price">
  <canvas id="water"></canvas>
@@ -487,6 +575,27 @@ header{height:62px;padding:0 12px}h1{font-size:18px;letter-spacing:0}.brand img{
   <button class="dataNotes">統計方法與 EIA 原始表格</button>
  </div></div></section>
 </main>
+<dialog id="voyage" aria-labelledby="voyageName">
+ <div class="row seaTop">
+  <h2 id="voyageName"><img alt="" id="skipper">油輪小船長</h2>
+  <div class="seaButtons"><button class="frame icon" id="seaSound" aria-label="開啟音效"></button><button class="frame icon" id="leaveSea" aria-label="關閉遊戲"><i data-i="close"></i></button></div>
+ </div>
+ <div id="seaHUD">
+  <div><span>航次</span><b id="leg">1 / 3</b></div>
+  <div><span>油桶</span><b id="hold">0 / 3</b></div>
+  <div><span>得分</span><b id="points">0</b></div>
+  <div><span>倒數</span><b id="clock">75 秒</b></div>
+ </div>
+ <div id="seaStage">
+  <canvas id="gameSea" width="320" height="204" aria-label="點選海面航行，收集油桶後回到左側燈塔碼頭"></canvas>
+  <div id="seaOverlay" hidden><div><strong id="seaResult"></strong><div id="seaSummary"></div></div></div>
+ </div>
+ <div id="seaInfo"><span id="seaTask" role="status">每趟收集 3 桶油，送回左側燈塔碼頭。</span><span id="seaBest"></span></div>
+ <div class="seaFoot">
+  <div id="pilotHelp">點選或拖曳海面，也可用方向鍵或 WASD。<br>避開礁石，撞到一次會扣 3 秒。</div>
+  <button class="frame" id="seaControl">開始航行</button>
+ </div>
+</dialog>
 <dialog id="dialog" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button class="frame icon" id="close" aria-label="關閉"><i data-i="close"></i></button></div><div id="content"></div></dialog>
 <script>
 'use strict';
@@ -1281,6 +1390,271 @@ window.addEventListener('pageshow',resumeFleet);
 refresh();
 setInterval(()=>{if(!document.hidden)refresh()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-checked>60000)refresh()});
+
+// Oil Atlas arcade. All objects below belong to the fictional game, not the AIS feed.
+(()=>{
+ const box=$('voyage'),sea=$('gameSea'),g=sea.getContext('2d'),button=$('seaControl');
+ g.imageSmoothingEnabled=false;
+ sprite('joy','...kkkkkkkkkkk.../..kwwwwwwwwwwkk../.kwwkwwwwwwrwwsk./.kwkkkwwwgwwwssk./.kwwkwwwwwwwsssk./kwssskkkkkkssssk/ksskk......kkssk/kssk........kssk/.kk..........kk.');
+ sprite('harborLight','......k....../.....krk...../....krrrk..../...kkkkkkk.../...kwyyowk.../...kywwyyk.../..kkkkkkkkk../...krprrrk.../...krprrrk.../...kwwwwsk.../..kwwwwwssk../..krrprrrrk../..krrprrrrk../..kwwwwwssk../.kwwwkkwsssk./.kwwwkkwsssk./kkkkkkkkkkkkk');
+ sprite('reef','.......kk....../......kwvk...../.....kwsvk...../.....ksvvbk..../..kkksvvvbk..../.kwvksvvbbbbkk./.ksvkvvbbbkssk./ksvvbvvbbkvvbkk/kvvbbvbbkvvbbbk/.kkkkkkkkkkkkk.');
+ sprite('drum','..kkkkkkkk../.kwwwllllvk./kllllllllvvk/kkkkkkkkkkkk/koyyyyyyyyok/koyyykkyyyok/koyykkkkyyok/koyykkkkyyok/koyyykkyyyok/kkkkkkkkkkkk/kwwwllllvvvk/.kkkkkkkkkk.');
+ sprite('packet','.....k................./.....krrr............../.....k................./...kkkkkkk............../...kwwwwwk............./...kwckcwk............./..kkkkkkkk..kkkkkkkk.../..kwsswwwk.kryyyyyyrk../.kkkkkkkkkkkkkkkkkkkkkk/kwwwwwwwwwwwwwwwwwwwwk./.krrrrrrrrrrrrrrrrrrk../..kbbbbbbbbbbbbbbbbk.../...kkkkkkkkkkkkkkkk....');
+ $('playSea').querySelector('img').src=art.joy.toDataURL();
+ $('skipper').src=art.drop.toDataURL();
+ const levels=[
+  {cargo:[[99,50],[264,73],[163,165]],rocks:[[146,96],[225,132]]},
+  {cargo:[[75,166],[184,40],[277,153]],rocks:[[102,97],[146,141],[229,74],[206,170]]},
+  {cargo:[[90,34],[279,101],[134,171]],rocks:[[77,130],[127,66],[166,119],[227,52],[223,150],[284,56]]}
+ ];
+ const keyName='oilAtlas.captain.v1',held=new Set(),controls={arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0],arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1]};
+ let best=0,state='ready',leg,score,time,boat,cargo,rocks,target,hits,trail,notice,noticeEnd,elapsed,frame,prior,drag,shield,drift;
+ try{best=Math.max(0,parseInt(localStorage.getItem(keyName),10)||0)}catch{}
+ const text=(id,s)=>{if($(id).textContent!==String(s))$(id).textContent=s};
+ const clamp=(a,b,c)=>Math.max(b,Math.min(c,a));
+ const dst=(x,y)=>Math.hypot(boat.x-x,boat.y-y);
+ const draw=(name,x,y,w,h)=>g.drawImage(art[name],Math.round(x),Math.round(y),w||art[name].width,h||art[name].height);
+ const fill=(x,y,w,h,c)=>rect(g,x,y,w,h,c);
+ function oval(x,y,w,h,color){
+  for(let i=-h;i<=h;i+=2){
+   const half=Math.round(w*Math.sqrt(Math.max(0,1-i*i/(h*h))));
+   if(half>0)fill(x-half,y+i,2*half,2,color)
+  }
+ }
+ const waveData=Array.from({length:155},(_,i)=>[(i*127+20)%320,(i*51+i*i*3+Math.floor(i/8)*7)%204,3+i%7,i%5]);
+ const quay=canvas(320,204);quay.imageSmoothingEnabled=false;
+ // Generate the stepped shoreline once at the same resolution as the boat.
+ function coast(){
+
+  const island=(x,y,w,h)=>{
+   for(const [dx,dy,c] of [[12,8,'#55d6df'],[6,4,'#92f2ec'],[3,2,'#ecffef'],[1,1,'#c18b46'],[0,0,'#ffdc84'],[-3,-3,'#fff0a7'],[-6,-6,'#45944b'],[-7,-8,'#a4e459']]){
+    if(h+dy>1)oval(x,y,w+dx,h+dy,c)
+   }
+   for(let i=0;i<12;i++){
+    const px=x+Math.sin(i*7)*w*.66,py=y+Math.cos(i*9)*h*.4;
+    fill(px,py,2,2,i%2?'#68bb51':'#dafa83')
+   }
+  };
+  island(0,103,24,69);island(17,75,17,23);island(2,189,37,29);
+  island(175,-3,52,17);island(203,4,20,14);island(319,9,32,32);
+  island(312,205,49,31);island(286,195,16,15);
+  draw('palm',9,44,19,18);draw('palm',1,125,20,20);draw('palm',16,176,22,22);
+  draw('house',0,154,16,16);draw('palm',287,170,24,24);draw('palm',305,159,21,21);
+  draw('palm',160,-8,25,25);draw('house',296,6,16,16);
+  fill(8,95,38,17,ink);fill(9,96,36,14,'#99542e');
+  for(let x=10;x<45;x+=5){fill(x,96,4,13,'#f6b768');fill(x,96,1,13,'#ffe298');fill(x,107,4,2,'#ba6b41')}
+  for(let x of [12,28,41])for(let y of [93,107]){
+   fill(x,y,5,5,ink);fill(x+1,y+1,3,3,'#df9251');fill(x+1,y+1,3,1,'#ffdf89')
+  }
+  draw('harborLight',6,58,26,34);
+  draw('barrel',1,92,9,11);draw('barrel',2,104,9,11);
+  quay.drawImage(sea,0,0)
+ }
+ coast();
+ function soundFX(notes){
+  if(!sound||!window.AudioContext)return;
+  ac??=new AudioContext();
+  notes.forEach((hz,i)=>{
+   const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+i*.085;
+   o.type='square';o.frequency.value=hz;v.gain.setValueAtTime(.032,t);v.gain.exponentialRampToValueAtTime(.001,t+.114);
+   o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.12)
+  })
+ }
+ function syncSound(){
+  $('seaSound').innerHTML=icon(sound?'sound':'muted');$('seaSound').setAttribute('aria-label',sound?'關閉音效':'開啟音效')
+ }
+ $('seaSound').onclick=()=>{$('audio').click();syncSound()};
+ function resetInput(){held.clear();target=null;drag=null}
+ function nextLeg(){
+  resetInput();hits=[];trail=[];shield=0;drift=0;
+  boat={x:58,y:102,face:1,vx:0,vy:0};
+  cargo=levels[leg].cargo.map(([x,y])=>({x,y}));
+  rocks=levels[leg].rocks;
+ }
+ function reset(){
+  state='ready';leg=score=elapsed=noticeEnd=0;time=75;nextLeg();
+  $('seaOverlay').hidden=true;button.textContent='開始航行';hud()
+ }
+ function flash(message,length=1.5){notice=message;noticeEnd=elapsed+length}
+ function hud(){
+  text('leg',(leg+1)+' / 3');text('hold',(state==='won'?0:3-cargo.length)+' / 3');text('clock',Math.ceil(time)+' 秒');
+  text('points',score);text('seaBest','最高 '+best+' 分');
+  $('clock').classList.toggle('low',time<=10);
+  $('seaTask').classList.toggle('alert',elapsed<noticeEnd&&notice?.includes('撞礁'));
+  text('seaTask',state==='ready'?'每趟收集 3 桶油，送回左側燈塔碼頭。':state==='won'?'任務完成！已送達 9 桶油。':state==='lost'?'時間到，已送達 '+leg*3+' 桶油。':elapsed<noticeEnd?notice:cargo.length?'還差 '+cargo.length+' 桶，找找金色油桶！':'滿載了！回到左側燈塔旁的碼頭。')
+ }
+ function overlay(title,summary,label){
+  resetInput();text('seaResult',title);text('seaSummary',summary);text('seaControl',label);$('seaOverlay').hidden=false;hud()
+ }
+ function done(won){
+  state=won?'won':'lost';
+  const bonus=won?Math.ceil(time)*10:0;
+  score+=bonus;const record=score>best;
+  if(record){best=score;try{localStorage.setItem(keyName,String(best))}catch{}}
+  overlay(won?'三趟都送達了！':'時間到！',score+' 分'+(won?'（含時間獎勵 '+bonus+' 分）':' · 完成 '+leg+' 趟')+(record?' · 新紀錄！':''),'再玩一次');
+  soundFX(won?[523,659,784,1047]:[392,330,262])
+ }
+ function pause(){
+  if(state==='running'){state='paused';overlay('航行暫停','剩餘 '+Math.ceil(time)+' 秒 · 已收集 '+(3-cargo.length)+' / 3 桶','繼續航行')}
+ }
+ function control(){
+  if(state==='running'){pause();return}
+  if(state==='lost'||state==='won')reset();
+  state='running';$('seaOverlay').hidden=true;text('seaControl','暫停');prior=performance.now();hud();soundFX([392,523])
+ }
+ function puff(x,y,color){
+  for(let i=0;i<14;i++){const a=i*2.4,s=14+i%6*6;hits.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.48,color:i%3?color:'#ffffff'})}
+ }
+ function step(dt){
+  elapsed+=dt;time=Math.max(0,time-dt);
+  if(time<=0){done(false);return}
+  let dx=0,dy=0;
+  for(const key of held){dx+=controls[key][0];dy+=controls[key][1]}
+  if(target){dx=target.x-boat.x;dy=target.y-boat.y;if(Math.hypot(dx,dy)<2){dx=dy=0;target=null}}
+  const len=Math.hypot(dx,dy);
+  const speed=target?Math.min(81,len*10):81;
+  const approach=1-Math.exp(-dt*18);
+  if(elapsed>=drift){
+   boat.vx+=((len?dx/len*speed:0)-boat.vx)*approach;
+   boat.vy+=((len?dy/len*speed:0)-boat.vy)*approach;
+  }
+  if(Math.abs(boat.vx)>4)boat.face=Math.sign(boat.vx);
+  boat.x=clamp(boat.x+boat.vx*dt,49,306);
+  // Follow the sloping shoals instead of snapping between fixed height bands.
+  const upper=Math.max(14,Math.min(29,boat.x-106,248-boat.x),Math.min(49,(boat.x-248)*.95));
+  const lower=Math.min(190,Math.max(162,190-(boat.x-237)*.86));
+  boat.y=clamp(boat.y+boat.vy*dt,upper,lower);
+  for(const [x,y] of rocks){
+   const d=dst(x,y);
+   if(d>=14)continue;
+   const a=Math.atan2(boat.y-y,boat.x-x);
+   boat.x=x+Math.cos(a)*15;boat.y=y+Math.sin(a)*15;
+   boat.vx=Math.cos(a)*52;boat.vy=Math.sin(a)*52;target=null;drift=elapsed+.16;
+   if(elapsed>=shield){
+    shield=elapsed+1.3;time=Math.max(0,time-3);flash('撞礁！扣 3 秒，繞過灰色礁石。',1.25);puff(x,y,'#ff794e');soundFX([190,115]);
+    if(time<=0){done(false);return}
+   }
+  }
+  for(let i=cargo.length-1;i>=0;i--){
+   const {x,y}=cargo[i];
+   if(dst(x,y)<15){
+    cargo.splice(i,1);score+=100;puff(x,y,'#ffdd48');soundFX([660,880]);
+    if(cargo.length)flash('收集油桶 +100 分',.85);else noticeEnd=0
+   }
+  }
+  if(!cargo.length&&boat.x<=63&&Math.abs(boat.y-103)<17){
+   score+=300;
+   if(leg===2){done(true);return}
+   leg++;nextLeg();puff(51,102,'#ffde4a');flash('送達 +300 分！第 '+(leg+1)+' 趟出發。',1.7);soundFX([523,659,784])
+  }
+  if(Math.hypot(boat.vx,boat.vy)>10&&(!trail.length||trail.at(-1).life<.36)){
+   trail.push({x:boat.x-boat.vx*.1,y:boat.y+3-boat.vy*.1,life:.4})
+  }
+  trail=trail.filter(p=>(p.life-=dt)>0);
+  hits=hits.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;return (p.life-=dt)>0});
+ }
+ function renderSea(t){
+  fill(0,0,320,204,'#40bce3');
+  for(const [a,b,w,i] of waveData){
+   const x=(a+Math.floor(t*(2+i)))%325-5,y=b+Math.round(Math.sin(t*2+a));
+   fill(x,y,w,1,i===2?'#a3ebfa':i%2?'#6bdaec':'#2eaad3');
+   if(i===2)fill(x+2,y+1,3,1,'#79d8ee')
+  }
+  g.drawImage(quay.canvas,0,0);
+  draw('gull',68+Math.sin(t*.75)*5,16+Math.sin(t*2),9,3);
+  draw('gull',80+Math.sin(t*.75)*5,10+Math.cos(t*2),7,2);
+  if(Math.sin(t*3)>0)fill(15,65,8,3,'#fffcb3');
+  const full=!cargo.length;
+  for(const y of [87,119]){
+   fill(43,y,18,2,full?'#fff6a6':'#a2ece6');
+   fill(42,y-2,5,5,ink);fill(43,y-1,3,3,full?'#ffe548':'#f66648')
+  }
+  if(full||state==='ready'){
+   const x=full?54+Math.round(Math.sin(t*5)*3):57;
+   const y=full?103:83;
+   g.save();g.translate(x,y);if(!full)g.rotate(-Math.PI/2);
+   for(let i=-5;i<=5;i++){
+    fill(Math.abs(i)-4,i,5,1,ink);if(Math.abs(i)<5)fill(Math.abs(i)-3,i,3,1,'#ffea47')
+   }
+   g.restore()
+  }
+  for(const [x,y] of rocks){
+   oval(x,y+4,13,5,'#2198bc');oval(x,y+3,12,4,'#ccfff9');draw('reef',x-11,y-9,22,15);
+   fill(x-8,y+6,6,1,'#fff');fill(x+5,y+5,4,1,'#fff');
+  }
+  for(const {x,y} of cargo){
+   const rise=Math.round(Math.sin(t*3+x)*1.4);
+   oval(x,y+6,10,3,'#208eae');fill(x-6,y+9,12,1,'#c0f5fa');
+   draw('drum',x-8,y-9+rise,16,16);
+   const k=2+Math.round(Math.sin(t*5+x));
+   for(const [a,b] of [[x-10,y-7],[x+9,y-11]]){
+    fill(a-k,b,2*k+1,1,'#feffe4');fill(a,b-k,1,2*k+1,'#feffe4')
+   }
+  }
+  for(const p of trail){g.globalAlpha=p.life*2;fill(p.x-2,p.y,4,2,'#ebffff')}
+  g.globalAlpha=1;
+  if(target){
+   const {x,y}=target;
+   for(let j=0;j<8;j++){const a=t*2+j*Math.PI/4;fill(x+Math.cos(a)*6,y+Math.sin(a)*6,2,2,'#fff')}
+  }
+  const x=Math.round(boat.x),y=Math.round(boat.y);
+  oval(x,y+5,13,3,'#1b8eab');
+  fill(x-11,y+6,22,1,'#faffff');
+  g.save();g.translate(x,y+Math.round(Math.sin(t*4)));g.scale(boat.face,1);
+  if(shield>elapsed&&Math.sin(t*26)>0)g.globalAlpha=.5;
+  draw('packet',-12,-9,25,15);
+  for(let i=0;i<3-cargo.length;i++){fill(i*3,-5,3,4,ink);fill(i*3+1,-4,2,2,'#ffdd45')}
+  g.restore();
+  for(const p of hits){g.globalAlpha=Math.min(1,p.life*4);fill(p.x,p.y,2,2,p.color)}
+  g.globalAlpha=1
+ }
+ function loop(now){
+  if(!box.open)return;
+  if(state==='running'){
+   const dt=Math.min(.5,Math.max(0,(now-prior)/1000));
+   const count=Math.max(1,Math.ceil(dt*90));
+   for(let i=0;i<count&&state==='running';i++)step(dt/count);
+   hud()
+  }
+  prior=now;
+  renderSea(state==='ready'?now/1000:elapsed);
+  frame=requestAnimationFrame(loop)
+ }
+ function aim(e){
+  const r=sea.getBoundingClientRect();
+  const x=(e.clientX-r.left)*320/r.width,y=(e.clientY-r.top)*204/r.height;
+  target=x<47?{x:52,y:103}:{x:clamp(x,49,306),y:clamp(y,14,190)}
+ }
+ sea.onpointerdown=e=>{
+  if(e.button!==0||!e.isPrimary)return;
+  if(state==='ready')control();
+  if(state!=='running')return;
+  drag=e.pointerId;sea.setPointerCapture(drag);aim(e)
+ };
+ sea.onpointermove=e=>{if(drag===e.pointerId&&state==='running')aim(e)};
+ sea.onpointercancel=sea.onpointerup=e=>{if(e.pointerId===drag)drag=null};
+ box.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  const key=e.key.toLowerCase();
+  if(key==='p'||key===' '&&e.target===button){
+   e.preventDefault();if(!e.repeat)control();return
+  }
+  if(!Object.hasOwn(controls,key))return;
+  e.preventDefault();
+  if(state==='ready')control();
+  if(state==='running'){held.add(key);target=null}
+ });
+ box.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
+ window.addEventListener('blur',()=>{if(box.open)pause()});
+ document.addEventListener('visibilitychange',()=>{if(box.open&&document.hidden)pause()});
+ button.onclick=control;
+ $('playSea').onclick=()=>{
+  layerToggle(false);reset();syncSound();box.showModal();button.focus({preventScroll:true});
+  prior=performance.now();cancelAnimationFrame(frame);loop(prior)
+ };
+ $('leaveSea').onclick=()=>box.close();
+ box.onclose=()=>{cancelAnimationFrame(frame);resetInput();state='closed';$('playSea').focus({preventScroll:true})}
+})();
 </script>
 </body>
 </html>
