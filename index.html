@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全球油價地圖 | Oil Atlas</title>
+<style>
+:root{--ink:#192d43;--cream:#fffdf2;--yellow:#ffda57;--sea:#79d7f7;--down:#008759;--up:#dc3f38;color:var(--ink);font:16px "Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sea);height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,a,input{font:inherit;color:inherit;touch-action:manipulation}
+button{font-weight:800;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #ac55ee;outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+header,nav,.brand,.tools,.frame,.row,.key,#fleet,.name,.value,.icon{display:flex;align-items:center}
+header{z-index:5;justify-content:space-between;background:var(--cream);height:78px;flex:none;border-bottom:3px solid;box-shadow:0 4px #19648536;padding:0 2.1vw;position:relative}
+.brand{gap:12px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(21px,1.78vw,32px);font-weight:1000;letter-spacing:1px;-webkit-text-stroke:.5px}
+nav{gap:10px;position:absolute;left:50%;transform:translateX(-50%)}
+.frame,.panel,dialog{background:var(--cream);border:3px solid var(--ink);border-radius:9px;box-shadow:0 4px 0 #203247, inset 0 -3px #e5dfc8}
+.frame{gap:8px;padding:0 16px;justify-content:center;height:43px;font-size:16px}
+.frame[aria-pressed=true],.frame[aria-expanded=true],button.frame:hover:not(:disabled){background:var(--yellow);box-shadow:0 4px var(--ink),inset 0 -3px #efaa39}
+button.frame:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px var(--ink)}
+.tools{gap:12px}
+.icon{padding:0;width:44px}
+svg,img,canvas{display:block}
+img,canvas{image-rendering:pixelated}
+.tools span{font-weight:800;font-size:14px;display:flex;align-items:center;gap:7px;margin-right:7px}
+#viewer{flex:1;overflow:hidden;position:relative;isolation:isolate;background:var(--sea)}
+#water,#touch,#world,.layer,#terrain{position:absolute;inset:0;width:100%;height:100%}
+#touch{touch-action:none;user-select:none;cursor:grab}
+#touch.drag{cursor:grabbing}
+#world{transform-origin:0 0;pointer-events:none}
+#world button{pointer-events:auto}
+.sprite,.vessel,.pin,.label{position:absolute;transform:translate(-50%,-50%)}
+.sprite{pointer-events:none}
+.vessel{padding:8px;z-index:1}
+.vessel img{width:100%;animation:bob 3s steps(4) infinite;animation-delay:var(--delay)}
+.vessel:hover img{filter:drop-shadow(2px 0 white) drop-shadow(-2px 0 white)}
+@keyframes bob{0%,100%{transform:translate(0,-2px)}50%{transform:translate(3px,2px)}}
+.label{font-size:clamp(13px,1.1vw,20px);color:#246491b3;letter-spacing:.38em;white-space:nowrap;font-weight:900;text-shadow:0 2px #b7f2ff}
+.pin{transform:translate(-50%,-50%) scale(var(--factor));width:26px;height:26px;z-index:2;overflow:visible}
+.pin:hover,.pin:focus-visible{z-index:4}
+.bullseye{background:#ffb438;position:absolute;border:3px solid var(--ink);width:18px;height:18px;border-radius:50%;left:4px;top:4px;box-shadow:0 0 0 4px #fff9,0 3px #192d4345}
+.bullseye:before{content:'';position:absolute;width:5px;height:5px;background:#fff;border-radius:50%;left:2px;top:1px}
+.tag{position:absolute;bottom:31px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fffef5;border:3px solid var(--ink);padding:7px 11px 8px;border-radius:8px;box-shadow:0 4px 0 #1b3d5050,inset 0 -3px #e5e2cc;transition:bottom .15s}
+.tag:after,.tag:before{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:11px solid transparent;border-top-color:var(--ink)}
+.tag:after{border-width:7px;border-top-color:#e5e2cc}
+.pin:hover .tag,.pin:focus-visible .tag{bottom:35px;background:#ffed99}
+.name{gap:7px;font-size:15px;font-weight:900;line-height:21px}
+.value{gap:9px;font-size:21px;margin-top:2px;font-family:Consolas,"Courier New",monospace;font-weight:900;line-height:1.1;letter-spacing:-.8px}
+.change{font:bold 14px Arial,sans-serif;letter-spacing:0;white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}
+.flag{border:1.5px solid #25384e;border-radius:2px;width:24px;height:16px}
+#fleet{position:absolute;top:24px;left:24px;height:auto;padding:10px 16px 12px 13px;gap:13px;line-height:1.25;text-align:left}
+#fleet small{display:block;font-size:14px}
+#fleet b{font:900 28px/1.1 Consolas,monospace;margin-right:5px}
+#fleet img{width:64px}
+#layers{position:absolute;top:24px;right:24px}
+#layerPanel{position:absolute;top:82px;right:24px;padding:8px 16px 13px;z-index:6;width:206px}
+#layerPanel label{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-weight:700;cursor:pointer}
+input{width:20px;height:20px;accent-color:#17688e}
+#zoom{position:absolute;right:24px;bottom:28px;display:grid;gap:11px}
+.key{position:absolute;left:24px;bottom:28px;gap:14px;padding:10px 15px 12px;font-weight:800;font-size:14px;box-shadow:0 3px #23445c5c}
+.key span:first-child{padding-right:14px;border-right:2px solid #acb1ad}
+#list{position:absolute;inset:0;overflow:auto;padding:26px 18px 40px;background:#77d5f4e8;z-index:7}
+.sheet{margin:auto;max-width:980px;padding:26px 32px}
+.row{justify-content:space-between;gap:12px}
+.sheet h2{margin:0 0 5px}
+.meta{color:#536579;font-size:14px;font-weight:600;line-height:1.55}
+.line{display:grid;grid-template-columns:2.1fr 1fr 1fr 1fr;align-items:center;width:100%;text-align:right;gap:12px;padding:15px 10px;border-bottom:2px solid #d7dfdc;font-weight:800}
+button.line:hover{background:#fff0ab}
+.line>span:first-child{text-align:left}
+.line strong{font-family:Consolas,monospace;font-size:21px}
+.line small{display:block;color:#526479;margin-top:4px;font-size:13px}
+.head{background:#e1f1ec;margin-top:20px;font-size:14px}
+.head button{text-align:right}
+dialog{color:inherit;padding:23px 25px 28px;width:min(440px,92vw);max-height:90dvh;box-shadow:0 6px var(--ink)}
+dialog::backdrop{background:#112c467a}
+dialog h2{font-size:22px;display:flex;align-items:center;gap:10px}
+dialog h3{margin:19px 0 4px;font-size:17px}
+dialog .icon{width:36px;height:35px}
+dialog p{line-height:1.65;margin:9px 0 12px}
+dialog .big{font:900 38px Consolas,monospace;margin:8px 0}
+dialog a{color:#005e90;font-weight:800;display:inline-block}
+dialog .stats{margin:16px 0;padding:14px;background:#dcf4f7;border-radius:5px}
+dialog .stats .row{padding:6px 0}
+dialog .frame:not(.icon){margin:18px 0 0;width:100%;background:var(--yellow)}
+#strip{display:none}
+@media(max-width:960px){.tools span{display:none}nav{left:55%}.frame{font-size:14px;padding:0 11px}.icon{padding:0}.brand{gap:6px}#fleet{top:16px;left:16px}#layers{top:16px;right:16px}#layerPanel{top:72px;right:16px}}
+@media(max-width:720px){
+header{height:62px;padding:0 12px}h1{font-size:18px;letter-spacing:0}.brand img{width:35px}nav{position:static;transform:none;margin-left:auto;margin-right:8px;gap:7px}.tools{gap:7px}
+.frame{height:36px;border-width:2px;border-radius:6px;box-shadow:0 3px var(--ink);gap:5px;padding:0 9px}.icon,nav button.frame{width:36px;padding:0}nav span{display:none}.frame svg{width:20px}
+#fleet{padding:7px 10px;gap:8px}#fleet small{font-size:13px}#fleet b{font-size:22px}#fleet img{width:47px}
+#zoom{gap:8px;right:14px;bottom:22px}.key{bottom:20px;left:14px;padding:7px 9px;font-size:12px;border:2px solid;border-radius:5px;gap:8px}.key span:first-child{padding-right:8px}
+.sheet{padding:15px}#list{padding:14px 9px}.sheet h2{font-size:20px}.line{grid-template-columns:1.65fr 1fr 1fr;gap:4px;padding:13px 0}.line>:last-child{display:none}.line strong{font-size:16px}.line .name{gap:4px;font-size:14px}.line .flag{width:19px;height:13px}.line small{font-size:12px}
+}
+@media(max-width:370px){.brand img{width:27px}h1{font-size:16px}#audio{display:none}}
+@media(max-aspect-ratio:1/1){
+#strip{display:flex;overflow-x:auto;position:absolute;bottom:54px;left:0;right:0;gap:10px;padding:10px 14px;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-padding:14px}
+#strip button{flex:none;padding:8px 10px 10px;scroll-snap-align:start}
+#strip .value{font-size:18px}.key{bottom:12px;left:14px}#zoom{bottom:162px}
+#viewer:not(.magnified) .tag{display:none}
+}
+@media(max-height:520px){header{height:54px}header .brand img{width:36px}.frame{height:34px}.icon{width:34px}#fleet{transform:scale(.76);transform-origin:top left;top:10px;left:10px}#zoom{bottom:14px;right:12px}.key{bottom:13px;left:12px;padding:6px 9px;font-size:12px}#layers{top:10px;right:12px}#layerPanel{top:56px;right:12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#status{font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.stamp{margin-left:auto;background:#e1eee9;padding:1px 4px;font-size:12px;line-height:16px;border-radius:3px;font-weight:700;color:#345564}
+.value{justify-content:space-between}
+@media(max-width:960px){#status{display:none}}
+#summary{display:none}
+@media(max-aspect-ratio:1/1) and (min-height:680px){
+ #summary{position:absolute;display:flex;justify-content:center;gap:10px;left:12px;right:12px;top:100px}
+ #strip button:nth-child(-n+2){display:none}
+ #summary button{flex:1;max-width:220px;padding:9px 9px 11px}
+ #summary .value{font-size:19px}
+ #summary .name{font-size:14px}
+ #summary .flag{width:20px;height:14px}
+ #summary .change{font-size:13px}
+}
+@media(max-aspect-ratio:1/1) and (max-width:370px){#summary .flag{display:none}}
+@media(max-aspect-ratio:1/1){#zoom{display:flex;bottom:160px}.vessel{min-width:32px;padding:3px;width:8%!important}.label{font-size:11px}}
+#voyageTools{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center}
+#voyageTools button{font-size:14px;padding:0 12px;white-space:nowrap}
+#viewer.oil .label{opacity:.6}
+#world .vessel.cargo{width:clamp(45px,5vw,86px)!important;padding:4px;z-index:2}
+.cargoTag{position:absolute;top:calc(100% - 4px);left:50%;transform:translateX(-50%);background:#fff3bf;box-shadow:0 2px #26557775;border:2px solid var(--ink);border-radius:6px;font-size:14px;line-height:1.25;white-space:nowrap;padding:3px 7px;display:grid;justify-items:center;gap:1px;font-weight:900}
+.cargoTag .port{font-size:13px;color:#314860}
+.vessel.cargo:hover .cargoTag,.vessel.cargo:focus-visible .cargoTag{background:#ffdf65;box-shadow:0 0 0 3px white}
+#world .vessel.cargo:hover,#world .vessel.cargo:focus-visible{z-index:6}
+#ships.hideInfo .cargoTag{display:none}
+#dialog .logrow{display:flex;justify-content:space-between;width:100%;text-align:left;align-items:center;border-bottom:2px solid #dae3de;gap:8px;padding:12px 0;font-size:15px}
+.logrow>span:last-child{text-align:right;flex:none}
+.logrow small{display:block;font-size:13px;line-height:1.6;font-weight:600}
+.logrow:hover{background:#ffedac}
+#content .ref{line-height:1.8;font-size:15px}
+#layerPanel{max-height:calc(100% - 98px);overflow:auto}
+@media(max-width:1120px){
+ #world .vessel.cargo{width:clamp(38px,4.6vw,60px)!important}
+ #voyageTools{left:auto;right:88px;transform:none}
+}
+@media(max-aspect-ratio:1/1){
+ #voyageTools{left:14px;bottom:160px;right:auto;transform:none;gap:6px}
+ #voyageTools button{padding:0 7px;font-size:13px}
+ #world .vessel.cargo{width:clamp(32px,7vw,56px)!important}
+ #viewer:not(.magnified) .cargoTag{padding:1px 4px;font-size:12px}
+ #viewer:not(.magnified) .cargoTag .port{font-size:12px}
+ #viewer:not(.magnified) .vessel.cargo img{width:28px;margin:auto}
+}
+@media(max-width:370px){#voyageTools button{font-size:12px;padding:0 4px}}
+@media(max-height:520px) and (orientation:landscape){#voyageTools{bottom:14px;right:58px}#voyageTools button{font-size:12px;padding:0 6px}}
+#updateNow{background:var(--yellow);box-shadow:0 4px var(--ink),inset 0 -3px #efaa39;min-width:126px}
+#updateNow:disabled{opacity:.8}
+#updateNow:disabled svg{animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#quoteNote{position:fixed;top:92px;left:50%;transform:translateX(-50%);max-width:94vw;z-index:8;color:white;background:var(--ink);border:2px solid white;box-shadow:0 3px #254f6d6e;padding:10px 16px;font-size:14px;font-weight:700;pointer-events:none;border-radius:8px;width:max-content;text-align:center}
+@media(max-width:1220px){#status{display:none}}
+@media(max-width:960px){nav{left:48%}header .tools{gap:8px}#updateNow{min-width:92px;font-size:14px;padding:0 9px}#updateNow svg{display:none}}
+@media(min-width:721px) and (max-width:845px){header #audio{display:none}nav{left:52%}}
+@media(max-width:720px){#quoteNote{top:75px}#updateNow{min-width:75px;padding:0 6px;font-size:14px}}
+@media(max-width:455px){#audio{display:none}header{padding:0 8px}#updateNow{min-width:68px;padding:0 4px;font-size:13px}}
+@media(max-width:360px){header .brand img{display:none}#updateNow{min-width:61px;font-size:12px}nav,header .tools{gap:5px}}
+#world .cargoTag{font-variant-numeric:tabular-nums}
+#world .cargoTag .vol{display:block}
+#world .cargoTag .port{display:block;max-width:106px}
+#viewer.mini .cargoTag{line-height:1.2;font-size:12px;padding:2px 3px;border-radius:4px}
+#viewer.mini .cargoTag .port{font-size:11px}
+#viewer.mini .vessel .cargoTag{transform:translateX(-50%) scale(.93);transform-origin:50% 0}
+#viewer.mini .vessel.compact .cargoTag .port{display:none}
+#viewer.mini .vessel.compact .cargoTag .vol{font-size:11px}
+#viewer.mini .vessel.compact .cargoTag{padding:1px 2px}
+#viewer.mini .vessel.compact .cargoTag .approx{display:none}
+#viewer.mini #world .vessel.cargo{width:30px!important;padding:2px}
+#viewer.mini #world .vessel.cargo img{width:26px}
+#viewer.mini.oil .label{visibility:hidden}
+@media(max-aspect-ratio:1/1){#viewer.magnified #summary{display:none}}
+#fleet b{font:900 18px/1.5 "Microsoft JhengHei",sans-serif}
+#fleet small{white-space:nowrap}
+#content .logrow span{min-width:0;overflow-wrap:anywhere}
+#content .logrow>span:last-child{flex:none}
+#dialog .stats .row b{max-width:63%;text-align:right;overflow-wrap:anywhere}
+#dialog h2,#dialog p{overflow-wrap:anywhere}
+#dialog summary{cursor:pointer;font-weight:bold;margin:14px 0 6px}
+#dialog a{line-height:1.65}
+.cargoTag .port{max-width:112px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:720px){#fleet b{font-size:15px}#fleet small{font-size:12px}#fleet img{width:36px}#fleet{gap:5px;padding:6px 8px}}
+@media(max-width:481px){#viewer.mini .cargoTag .port{display:none}}
+@media(max-width:370px){#voyageTools button{font-size:12px}}
+#world .cargoTag{grid-template-columns:max-content}
+#world .cargoTag .port{justify-self:center;font-size:12px;max-width:99px;overflow:hidden;white-space:nowrap}
+#viewer.mini #world .vessel .cargoTag .seaName,#viewer.mini #world .vessel .cargoTag .port{display:none}
+#viewer.mini #world .vessel .cargoTag{padding:1px 4px;border-width:1px;font-size:12px;box-shadow:0 1px #254f6d6e}
+#viewer.mini #world .vessel.cargo img{width:22px}
+#viewer.mini #world .vessel.cargo{width:25px!important}
+#viewer.tight #world .cargoTag .port{display:none}
+/* Each tab uses the same camera and the same coastline. */
+#modes,#coverage,#tableScope{display:flex;gap:3px;background:#e9f0e7;border:2px solid var(--ink);box-shadow:0 3px var(--ink);border-radius:9px;padding:3px}
+#modes{left:47%;transform:translateX(-50%)}
+#modes button,#coverage button,#tableScope button{display:flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;height:36px;font-size:16px;border:2px solid transparent;border-radius:6px}
+#modes button:hover,#coverage button:hover,#tableScope button:hover{background:#fff9d2}
+#modes button[aria-pressed=true],#coverage button[aria-pressed=true],#tableScope button[aria-pressed=true]{background:var(--yellow);border-color:var(--ink);box-shadow:inset 0 -3px #efaa39}
+#mapTools{position:absolute;display:flex;gap:10px;right:24px;top:24px}
+#mapTools #layers{position:static}
+#mapTab[aria-pressed=true]{background:var(--cream)}
+.listTop{display:flex;align-items:center;justify-content:space-between;margin:0 0 24px}
+#viewer:not(.statMode) .economic,#viewer:not(.statMode) #metrics,
+#viewer:not([data-mode=price]) :is(#prices,#strip,#summary,.key,#priceSheet,#shipList),
+#viewer[data-mode=ship] #listTab,
+#viewer[data-mode=ship] label:has([data-layer^="prices"]),
+#viewer.statMode :is(#fleet,#voyageTools,#layers,#layerPanel){display:none!important}
+#viewer[data-mode=ship] #zoom{bottom:24px}
+#viewer[data-mode=ship] #voyageTools{bottom:25px}
+#statOverview,#statFoot{position:absolute;left:24px;display:flex;align-items:center;gap:14px}
+#statOverview{top:23px}
+#statFoot{bottom:26px}
+#coverage button,#tableScope button{font-size:15px;padding:0 12px;height:32px}
+#worldValue,#statSource{padding:8px 13px 10px;display:flex;align-items:center;gap:14px;font-size:14px;line-height:1.4}
+#worldValue{gap:7px}
+#worldValue:hover,#statSource:hover{background:#fff2c1}
+#worldValue strong{font:bold 20px Consolas,monospace;letter-spacing:-.6px}
+#statSource span{display:flex;align-items:center;gap:6px}
+#statSource span+span{border-left:2px solid #ccd5cd;padding-left:12px;color:#37556b}
+#statSource svg{width:17px}
+#chinaFocus{padding:0 9px}
+#chinaFocus svg{width:16px}
+#metrics .pin{transform:translate(-50%,-50%) scale(var(--tagScale));--tagColor:#3778b2}
+#metrics .pin.pos{--tagColor:#04796c}
+#metrics .pin.neg{--tagColor:#bc402f}
+#metrics .pin.na{--tagColor:#647288}
+#metrics .pin .bullseye{background:var(--tagColor)}
+#metrics .tag{min-width:116px;text-align:left;padding:7px 10px 9px}
+#metrics .tag .name{font-size:16px}
+#metrics .tag strong,#statStrip strong{display:block;font:bold 24px/1.15 Consolas,monospace;letter-spacing:-.7px;margin-top:4px;color:var(--tagColor)}
+#metrics .tag small{font:700 13px "Microsoft JhengHei",sans-serif;letter-spacing:0}
+#metrics .bar{height:6px;border-radius:1px;background:#e1e8e7;display:block;margin-top:5px}
+#metrics .bar i{display:block;height:100%;background:var(--tagColor)}
+#metrics .na .tag strong{font:800 17px "Microsoft JhengHei",sans-serif}
+#metrics .pin[data-area=cn] .tag{background:#fff1b4}
+#metrics .pin[data-area=cn]:hover .tag{background:var(--yellow)}
+#statStrip{display:none}
+.pos{color:#006c5e}.neg{color:#b73526}.na{color:#586981}
+#metrics .pin,#statStrip button{color:var(--ink)}
+#statSheet .statLine{display:grid;grid-template-columns:1.5fr repeat(3,1fr);gap:8px;align-items:center;width:100%;padding:13px 12px;font-size:17px;border-bottom:2px solid #d8e2df;text-align:right;font-variant-numeric:tabular-nums}
+#statSheet .statLine:first-child:not(#tableHeaders){background:#eef4ec}
+#statSheet button.statLine:hover{background:#fff3be}
+#statSheet .statLine .name{font-size:16px;text-align:left}
+#statSheet #tableHeaders{background:#d9eeee;margin-top:15px;font-size:15px}
+#tableHeaders button{text-align:right}
+#tableHeaders button:first-child{text-align:left}
+#statRows{margin-bottom:14px}
+.dataNotes{display:inline-block;text-decoration:underline;text-underline-offset:3px;font-size:15px;font-weight:bold;color:#005d8b;margin:9px 0 4px}
+#dialog .energy{background:#f0f4e6;border-radius:5px;padding:12px 15px 14px;margin:16px 0 10px}
+.energy .row{line-height:1.6}
+.energy .row b{font:900 20px Consolas,monospace}
+.energy .track{background:#d7e3dd;height:9px;margin:4px 0 10px;border-radius:2px;overflow:hidden}
+.energy .track span{display:block;height:100%;background:#3778b2}
+.energy .track.output span{background:#d89622}
+.energy .result{border-top:2px dashed #c1cdc9;padding-top:10px;margin-top:14px}
+.energy .result b{font-size:24px}
+.energy small{font-weight:bold;color:#4f6474}
+#dialog .sourceLinks{display:flex;gap:6px 15px;font-size:14px;flex-wrap:wrap}
+#dialog .row h2 .flag{width:29px;height:20px}
+#dialog #locateArea{margin-top:12px}
+#dialog .energy p{margin:0}
+#statSheet p.meta{font-size:14px}
+@media(max-width:1330px){
+ #status{display:none}
+ #modes{left:49%}
+}
+@media(max-width:1050px){
+ #modes button{padding:0 10px;font-size:15px}
+ #modes svg{width:18px}
+ #mapTools{top:16px;right:16px}
+ #statOverview,#statFoot{left:16px;gap:9px}
+ #statOverview{top:16px}
+ #statFoot{bottom:20px}
+ #statSource,#worldValue{font-size:13px;padding:7px 9px 10px;gap:7px}
+ #chinaFocus{font-size:14px;gap:4px}
+ #coverage button,#tableScope button{padding:0 9px}
+}
+@media(min-width:721px) and (max-width:910px){
+ #modes button{padding:0 11px}
+ #modes svg{display:none}
+}
+@media(max-width:720px){
+ header{height:106px;padding-bottom:49px}
+ #modes{position:absolute;left:50%;bottom:8px;margin:0;gap:2px;width:min(96%,440px);padding:2px}
+ #modes button{flex:1;height:32px;gap:4px;padding:0;font-size:14px}
+ #mapTools{top:14px;right:12px;gap:6px}
+ #mapTools button{font-size:13px;padding:0 7px}
+ #mapTools button svg{width:16px}
+ #layerPanel{top:62px}
+ #statOverview,#statFoot{left:12px;gap:8px}
+ #statOverview{top:13px;flex-direction:column;align-items:start}
+ #statFoot{bottom:16px}
+ #statOverview #coverage,#tableScope{padding:2px;gap:2px}
+ #coverage button,#tableScope button{height:28px;font-size:14px;padding:0 12px}
+ #worldValue,#statSource{border-width:2px;box-shadow:0 3px var(--ink);border-radius:6px}
+ #worldValue{font-size:13px;gap:6px;padding:5px 8px}
+ #worldValue strong{font-size:18px}
+ #statSource{display:grid;gap:1px;text-align:left;padding:6px 9px;font-size:12px}
+ #statSource span+span{padding-left:0;border:0}
+ #statSource svg{height:16px}
+ #chinaFocus{gap:2px;font-size:13px;padding:0 6px}
+ #statSheet .statLine{font-size:15px;padding:12px 1px;gap:3px;grid-template-columns:1.35fr 1fr 1fr 1.1fr}
+ #statSheet .statLine .name,#statSheet #tableHeaders{font-size:13px;gap:4px}
+ #statRows .flag{width:18px;height:13px}
+ #statSheet p.meta{font-size:13px}
+ #statSheet h2{font-size:19px}
+ .listTop{margin-bottom:18px}
+ #quoteNote{top:115px}
+ #viewer[data-mode=price] #fleet{padding:6px 7px;gap:4px}
+ #viewer[data-mode=price] #fleet small{font-size:11px}
+ #viewer[data-mode=price] #fleet b{font-size:14px}
+ #viewer[data-mode=price] #fleet svg{display:none}
+ #viewer[data-mode=price] #fleet img{width:32px}
+}
+#viewer.statMini #metrics .pin{transform:translate(-50%,-50%) scale(1);width:30px;height:30px}
+#viewer.statMini #metrics .bullseye{top:7px;left:7px;width:16px;height:16px;border-width:2px;box-shadow:0 0 0 3px #fffb,0 3px #192d4345}
+#viewer.statMini #metrics .tag{display:none}
+#viewer.statMini #metrics [data-area=cn] .bullseye{box-shadow:0 0 0 3px var(--yellow),0 0 0 5px var(--ink)}
+#viewer.statMini #statStrip{position:absolute;display:flex;gap:9px;overflow:auto;max-width:100%;bottom:76px;left:0;right:0;padding:8px 12px 10px;scroll-snap-type:x mandatory;scroll-padding:12px;scrollbar-width:none}
+#statStrip button{flex:none;min-width:98px;padding:6px 8px 8px;text-align:left;scroll-snap-align:start;border-width:2px;border-radius:6px}
+#statStrip .name{font-size:14px;gap:4px}
+#statStrip .flag{width:18px;height:13px}
+#statStrip strong{font-size:19px;color:#225c94}
+#statStrip strong.pos{color:#006c5e}
+#statStrip strong.neg{color:#b73526}
+#statStrip [data-area=cn]{background:#fff1b4}
+#viewer.statMode #zoom{bottom:24px}
+#viewer.statMode.statMini #zoom{bottom:174px}
+@media(max-width:390px){
+ #viewer[data-mode=price] #mapTools svg,#chinaFocus svg{display:none}
+ #viewer[data-mode=price] #mapTools button{padding:0 6px}
+ #viewer[data-mode=price] #fleet{left:9px}
+ #viewer[data-mode=price] #fleet img{width:24px}
+ #statFoot{gap:6px;left:9px}
+ #statRows .flag{display:none}
+}
+@media(max-height:685px) and (orientation:portrait){
+ #viewer.statMini #statStrip{bottom:68px}
+ #viewer.statMode.statMini #zoom{bottom:157px}
+ #statFoot{bottom:8px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #viewer.statMode.statMini #zoom,#viewer[data-mode=ship] #zoom{bottom:14px}
+ #viewer.statMode #statStrip{display:none}
+ #statOverview{flex-direction:row;gap:8px;top:10px}
+ #statFoot{bottom:10px}
+ #statSource{display:flex;font-size:12px;gap:6px}
+ #statSource span+span{padding:0;border:none}
+ #statSource,#worldValue{padding:4px 7px}
+ #mapTools{top:10px}
+ #viewer[data-mode=ship] #voyageTools{bottom:13px}
+ #statOverview #coverage button{padding:0 7px}
+}
+@media(max-height:520px) and (max-width:720px) and (orientation:landscape){
+ header{height:52px;padding-bottom:0}header h1,header .brand img,#audio{display:none}
+ #modes{position:static;transform:none;width:55%}
+ #viewer #statFoot #chinaFocus,#worldValue small{display:none}
+ #statOverview #worldValue{font-size:12px}
+}
+/* Keep labels clear of adjacent countries at the global scale. */
+#metrics .pin:is([data-area=ca],[data-area=us]) .tag{bottom:auto;top:50%;transform:translateY(-50%);left:32px}
+#metrics .pin[data-area=us] .tag{left:auto;right:32px}
+#metrics .pin:is([data-area=ca],[data-area=us]) .tag::before,
+#metrics .pin:is([data-area=ca],[data-area=us]) .tag::after{top:50%;left:0;transform:translate(-100%,-50%) rotate(90deg)}
+#metrics .pin[data-area=us] .tag::before,#metrics .pin[data-area=us] .tag::after{left:100%;transform:translateY(-50%) rotate(-90deg)}
+#metrics .pin:is([data-area=mx],[data-area=in]) .tag{top:32px;bottom:auto}
+#metrics .pin:is([data-area=mx],[data-area=in]) .tag::before,
+#metrics .pin:is([data-area=mx],[data-area=in]) .tag::after{top:0;transform:translate(-50%,-100%) rotate(180deg)}
+#metrics .pin .tag{padding:6px 10px 8px}
+#metrics .tag .name{line-height:20px}
+#metrics .pin .tag strong{margin-top:2px}
+#metrics .pin .tag .bar{height:5px}
+#metrics .pin .tag:after{border-top-color:#fffef5}
+#metrics .pin[data-area=cn] .tag:after{border-top-color:#fff1b4}
+#metrics .pin:hover .tag:after{border-top-color:#ffed99}
+#viewer.statMini #metrics .pin[data-area=cn] .tag{display:block;min-width:auto;bottom:36px;margin-left:16px;padding:3px 6px 5px}
+#viewer.statMini #metrics [data-area=cn] .tag::before,#viewer.statMini #metrics [data-area=cn] .tag::after{margin-left:-16px}
+#viewer.statMini #metrics [data-area=cn] .tag .name{font-size:13px;line-height:17px}
+#viewer.statMini #metrics [data-area=cn] .flag{width:17px;height:12px}
+#viewer.statMini #metrics [data-area=cn] .tag strong{font-size:17px}
+#viewer.statMini #metrics [data-area=cn] .tag .bar{display:none}
+#viewer.statMini #metrics .pin[data-area=cn]{z-index:3}
+#viewer.statMode #statFoot{z-index:1}
+@media(max-width:360px){
+ #statSheet .statLine{font-size:14px}
+ #statSheet .statLine .name,#statSheet #tableHeaders{font-size:12px}
+}
+@media(min-width:721px) and (max-height:680px){
+ #viewer.statMini #statStrip{bottom:84px;right:72px}
+ #viewer.statMode.statMini #zoom{bottom:22px}
+}
+@media(max-height:550px){
+ #viewer.statMini #metrics .pin[data-area=cn] .tag{display:none}
+}
+@media(min-width:721px) and (max-aspect-ratio:1/1){#strip{bottom:68px}#voyageTools,#viewer[data-mode=price] #zoom{bottom:184px}}
+@media(max-width:330px){#viewer.statMini #metrics [data-area=cn] .tag{margin-left:13px}#viewer.statMini #metrics [data-area=cn] .tag::before,#viewer.statMini #metrics [data-area=cn] .tag::after{margin-left:-13px}}
+#viewer:not([data-mode=ship]) #shipNotice,#viewer.statMode .cargoTag{display:none!important}
+#viewer.statMode #world button.vessel.cargo{width:clamp(31px,3.1vw,56px)!important;z-index:1}
+#viewer.statMode #world .cargo img{max-width:100%}
+#viewer.statMode.mini #world button.vessel.cargo{width:24px!important}
+#statShips{gap:7px;padding:0 11px;white-space:nowrap}
+#statShips img{width:37px}
+#statShips[aria-pressed=true]{background:#fff3bf;box-shadow:0 4px var(--ink),inset 0 -3px #e8d99b}
+#shipNotice{position:absolute;bottom:89px;left:50%;transform:translateX(-50%);max-width:min(520px,calc(100% - 160px));width:max-content;padding:10px 14px 12px;font-size:14px;line-height:1.6;font-weight:bold;text-align:center}
+#noticeAction{color:#005e90;text-decoration:underline;text-underline-offset:3px;margin-left:6px}
+@media(max-width:720px){
+ #mapTools #statShips{padding:0 7px;gap:5px}
+ #statShips img{width:26px}
+ #shipNotice{max-width:calc(100% - 82px);left:14px;bottom:85px;transform:none;text-align:left;padding:9px 10px 11px;font-size:13px}
+}
+@media(max-width:365px){
+ #mapTools #statShips{padding:0 5px;gap:3px}
+ #statShips img{width:20px}
+ #mapTools #listTab svg{display:none}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #shipNotice{bottom:14px;left:12px;max-width:calc(100% - 255px);transform:none;padding:6px 9px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><img id="mascot" width="48" alt=""><h1>全球油價地圖</h1></div>
+ <nav id="modes" aria-label="地圖模式">
+  <button data-mode="price" aria-pressed="true" aria-label="油價地圖"><i data-i="price"></i>油價</button>
+  <button data-mode="ship" aria-pressed="false" aria-label="油輪地圖"><i data-i="ship"></i>油輪</button>
+  <button data-mode="demand" aria-pressed="false" aria-label="需求地圖"><i data-i="demand"></i>需求</button>
+  <button data-mode="balance" aria-pressed="false" aria-label="供需地圖"><i data-i="balance"></i>供需</button>
+ </nav>
+ <div class="tools"><button id="status">行情來源</button><button class="frame" id="updateNow" title="重新查詢 WTI 與布蘭特"><i data-i="sync"></i><b>更新報價</b></button><button id="audio" class="frame icon" aria-label="開啟音效" title="開啟音效"><i data-i="muted"></i></button><button class="frame icon" id="about" aria-label="資料來源與說明" title="資料來源與說明"><i data-i="info"></i></button></div>
+</header><div id="quoteNote" role="status" aria-live="polite" hidden></div>
+<main id="viewer" data-mode="price">
+ <canvas id="water"></canvas>
+ <div id="touch" aria-label="可拖曳世界地圖，使用滑鼠滾輪或雙指縮放">
+  <div id="world">
+   <canvas id="terrain" width="720" height="400"></canvas>
+   <div id="labels" class="layer"></div>
+   <div id="ships" class="layer"></div>
+   <div id="clouds" class="layer"></div>
+   <div id="prices" class="layer"></div>
+   <div id="metrics" class="layer"></div>
+  </div>
+ </div>
+ <button class="frame" id="fleet"><img alt=""><span></span><i data-i="next"></i></button>
+ <div id="mapTools">
+  <button class="frame economic" id="statShips" aria-pressed="true"><img alt=""><span>查船位</span></button>
+  <button class="frame" id="listTab" aria-pressed="false" aria-controls="list"><i data-i="list"></i><span>報價列表</span></button>
+  <button class="frame" id="layers" aria-expanded="false" aria-controls="layerPanel"><i data-i="layers"></i>圖層</button>
+ </div>
+ <div id="statOverview" class="economic">
+  <div class="panel" id="coverage" role="group" aria-label="統計範圍">
+   <button data-scope="country" aria-pressed="true">國家</button>
+   <button data-scope="region" aria-pressed="false">地區</button>
+  </div>
+  <button id="worldValue" class="panel" data-area="world"></button>
+ </div>
+ <div id="statStrip" class="economic"></div>
+ <div id="statFoot" class="economic">
+  <button class="panel" id="statSource" title="查看統計方法與 EIA 原文"><span id="statLegend"></span><span>2026 第 3 季 · EIA 估計 <i data-i="info"></i></span></button>
+  <button id="chinaFocus" class="frame" data-area="cn">中國詳情 <i data-i="next"></i></button>
+ </div>
+ <div id="layerPanel" class="panel" hidden>
+  <label>原油報價<input type="checkbox" checked data-layer="prices,strip,summary"></label>
+  <label>油輪圖示<input type="checkbox" checked data-layer="ships"></label>
+  <label id="cargoLayer">海域與船數<input type="checkbox" checked id="cargoCheck"></label>
+  <label>海洋名稱<input type="checkbox" checked data-layer="labels"></label>
+ </div>
+ <div id="shipNotice" class="panel" hidden><span id="shipNoticeText" role="status"></span><button id="noticeAction">查詢詳情</button></div>
+ <div id="voyageTools"><button id="viewShips" class="frame">油輪清單</button><button id="reloadShips" class="frame">更新船位</button></div>
+ <div id="zoom"><button class="frame icon" id="plus" title="放大" aria-label="放大"><i data-i="plus"></i></button><button class="frame icon" id="minus" title="縮小" aria-label="縮小"><i data-i="minus"></i></button><button class="frame icon" id="home" title="回到全球視野" aria-label="回到全球視野"><i data-i="fit"></i></button></div>
+ <div class="panel key"><span>美元／桶</span><span class="up">▲ 上漲</span><span class="down">▼ 下跌</span></div>
+ <div id="summary"></div><div id="strip"></div>
+ <section id="list" hidden><div class="sheet panel">
+ <div class="listTop"><button class="frame" id="mapTab" aria-label="回到地圖" aria-pressed="true"><i data-i="map"></i>回到地圖</button><button class="frame" id="shipList">油輪清單</button>
+ <div class="economic" id="tableScope" role="group" aria-label="統計範圍"><button data-scope="country" aria-pressed="true">國家</button><button data-scope="region" aria-pressed="false">地區</button></div></div>
+ <div id="priceSheet"><div class="row"><div><h2>各地原油報價</h2><p class="meta">美元／桶 · 點選報價查看來源</p></div></div><div class="line head"><span>地區／油種</span><button data-sort="price">價格 ↕</button><button data-sort="pct">漲跌幅 ↕</button><span>報價時間／快照</span></div><div id="rows"></div></div>
+ <div id="statSheet" class="economic">
+  <h2 id="tableHeading"></h2>
+  <p class="meta">2026 年第 3 季估計 · 石油與其他液體燃料 · 萬桶／日</p>
+  <div id="tableHeaders" class="statLine"></div>
+  <div id="statRows"></div>
+  <p class="meta">差額＝產量 − 消費量。正值表示產量較多，負值表示消費較多。差額不等於實際進出口量。點選各列可核對來源。</p>
+  <button class="dataNotes">統計方法與 EIA 原始表格</button>
+ </div></div></section>
+</main>
+<dialog id="dialog" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button class="frame icon" id="close" aria-label="關閉"><i data-i="close"></i></button></div><div id="content"></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), html=(el,s)=>$(el).innerHTML=s;
+const icons={
+ price:'M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0C19 10 14 6 12 2Z M9 15Q9 17 11 18',
+ ship:'M2 12L12 9L22 12L19 18H5Z M6 10V5H18V10 M12 5V2 M3 21H21',
+ demand:'M3 20H21 M5 16V11H8V16 M11 16V7H14V16 M17 16V3H20V16',
+ balance:'M5 6H20L16 2 M19 18H4L8 22 M5 6L3 10H7Z M19 18L17 14H21Z',
+ sync:'M21 4V10H15M3 20V14H9M21 10A9 9 0 0 0 5 6M3 14A9 9 0 0 0 19 18',
+ map:'M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22Z M9 2V19M15 5V22',
+ list:'M3 4H5V6H3ZM3 11H5V13H3ZM3 18H5V20H3ZM10 5H21M10 12H21M10 19H21',
+ date:'M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 15H9M14 15H15',
+ muted:'M2 9H6L12 4V20L6 15H2ZM17 10L22 15M17 15L22 10',
+ sound:'M2 9H6L12 4V20L6 15H2ZM16 8Q20 12 16 16M19 4Q26 12 19 20',
+ info:'M12 2A10 10 0 1 0 12.01 2ZM12 11V17M12 7V7.5',
+ layers:'M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17',
+ next:'M9 6L15 12L9 18',plus:'M4 12H20M12 4V20',minus:'M4 12H20',
+ close:'M5 5L19 19M5 19L19 5',fit:'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15'
+};
+function icon(i){return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(['plus','minus','fit'].includes(i)?3:2.3)+'" stroke-linejoin="round" stroke-linecap="square" aria-hidden="true"><path d="'+icons[i]+'"/></svg>'}
+document.querySelectorAll('[data-i]').forEach(t=>t.outerHTML=icon(t.dataset.i));
+const quotes=[
+ ['us','美國 WTI','西德州中級原油','WTI Crude',77.75,.55,.71,'快照',318,280],
+ ['gb','北海布蘭特','北海布蘭特原油','Brent Crude',85.62,.85,1,'快照',713,197],
+ ['ru','俄羅斯烏拉','烏拉爾原油','Urals',74.61,-1.20,-1.58,'4 天',976,211],
+ ['ae','杜拜原油','杜拜原油','Dubai',84.87,.02,.02,'3 天',926,360],
+ ['ng','奈及利亞','夸伊博原油','Qua Iboe',93.01,-2.64,-2.76,'2 天',729,438],
+ ['br','巴西 Lula','盧拉原油','Lula',95.36,-2.47,-2.52,'2 天',538,545],
+ ['au','澳洲原油','科薩克原油','Cossack',83.46,-4.64,-5.27,'2 天',1156,557]
+].map(([id,name,cn,en,price,change,pct,delay,x,y])=>({id,name,cn,en,price,change,pct,delay,x,y}));
+function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')}
+function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
+let seed=729;
+function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+
+// Pixel sprites use one shared palette, drawn at integer scales.
+const ink='#192e46',pal={k:ink,b:'#335581',c:'#5cb8e7',l:'#bcf0ff',w:'#fffef0',s:'#d4e8ee',y:'#ffdc4f',o:'#fa9d38',r:'#ef5446',p:'#ff9395',t:'#14715f',g:'#30af6a',m:'#9ce74b',d:'#8f583c',a:'#bb7450',h:'#ffbf69',v:'#638ca4',f:'#88b7bd',e:'#ebfaff',u:'#208bd1',n:'#095b97',x:'#b8e6fa'};
+const art={};
+function sprite(key,str,colors={}){
+ let rows=str.trim().split('/'),c=canvas(Math.max(...rows.map(s=>s.length)),rows.length);
+ rows.forEach((s,y)=>[...s].forEach((a,x)=>{if(a!='.')rect(c,x,y,1,1,colors[a]||pal[a])}));art[key]=c.canvas
+}
+sprite('drop',`
+...........kkk........../..........kyyok........./.........kyyyokk......../.......kkyyyoooyk......./......kyyyyooyyyyk....../.....kyyyyyyyyyookk...../....kyyyyyyookkkkkk...../....koookkkkbbbbkk....../....kkkkbbbbbkkkkkkk..../...kkwwbbkkkkkkkkkkk..../...kwwbbkkkkkkkkkkkkk.../..kkwbbkkkkkkkkkkkkkk.../..kbbbkkwwkkkkkkwwkkk.../..kbbkkkwwkkkkkkwwkkk.../..kbkkppkkkkkkkkkkppk.../...kkkppkkwkkwkkkppkk.../...kkkkkkkkwwkkkkkkkk..../....kkkkkkkkkkkkkkk...../.....kkkbkkkkkkbkk....../.......kkkkkkkkk......../....cc...cccccc....cc...`)
+
+sprite('tanker',`
+.....k....................../....kkk...................../...kkkkkk..................../...kwccwk.................../...kkkkkk......k......k....../...kwsswk..kkkkkk..kkkkkk.../.kkkkkkkkkkryyyykkkryyyykkk./.kbbbbbbbbkkkkkkkkkkkkkkkbk./..krrrrrrrrrrrrrrrrrrrrrrk../...kkkkkkkkkkkkkkkkkkkkk..../ww...ccccccccccccccccc...www/..wwwwwwllwwwwlllllwwwwww...`)
+sprite('tree','...t.../..tmt../..tgg../.tmggt./.tgggt./tmmgggt/ttgggtt/..ddd../..dd...')
+sprite('pine','...t.../..tmt../..tgt../.tmgtt./..ggt../.tmgtt./tmgggtt/tgggttt/..tat../..ddd..',{t:'#176c60',g:'#269967',m:'#68d768'})
+sprite('peak','......dd......./.....dwwd....../....dwwwwd...../....dwwwsd...../...dwwswsdd..../..dwhdsssad..../..dhhaadaaadd../.dhhaaaadddad../dhhhaaaadddaad./ddddddddddddddd')
+sprite('palm','..ttt...ttt../.tmgtt.ttgmt./tgggttttggggt/...ttgggtt.../..tmgtdggt.../.tggt.dagt.../.tgt..datgt../..t...da.t.../.....da....../.....da....../....daa......')
+sprite('cactus','...tt.../..tmgt../t.tmgt.t/gt.tgt.gt/gt.tgt.gt/tggtgggt/.ttggtt./...tgt../...tgt..')
+sprite('pyramid','......d....../.....dyd...../.....dyhd..../....dyyod..../...dyyyood.../...dhyyyood../..dyyyyyooad./.dyyyyyhooad./.dhyyyyyoooada/dyyyyyyyoooaad/dddddddddddddd')
+sprite('rig','.........kk..../......kkkyyk.../...kkkyyyyokk../.kkyyyookkkrk../kyyoookkk..rk../kookk.kk...kk../kk...krrk..kk../.k...krrk..kk../.k..krrrrk.kk../.k..kkkkkk.kk../.k.kbbkkbbkkk../kkkbbkkkkbbkk../kwwwwkkkwwwwkk./kkkkkkkkkkkkkk.')
+sprite('torii','k.............k/kkkkkkkkkkkkkkk/.krrrrrrrrrrrk./..krk.....krk../..krk..k..krk../.kkkkkkkkkkkkk./..krk.....krk../..krk.....krk../..krk.....krk../..krk.....krk../..kkk.....kkk..')
+sprite('whale','...........l..l......../........l.l..l.l......./..........l.l........../...........l.........../......nnnnnnnn......nn./....nnccccccccnn..nncn./...ncllcccccccccn.ncn../..nclcccccccccccnccn.../..nccckkcccccccccun..../..nccckkccccccccuun..../..ncpppcccunccuuuunn.../...nwwwwwwwunnuunn...../....nnwwwwwwwwnn......./..wwwwnnnnnnnnlwwwww.../.....llllwwwwllll......')
+sprite('cloud','......fff........../.....fwwwff......../....fwwwwwwf......./..ffwwwwwwwfff...../.fwwwwwwwwwwwwff.../fwwwwwwwwwwwwwwwf../fsssswwwwwwsssssf../.fffffffffffffff...',{f:'#49acce',w:'#fffef5',s:'#d3f0ff'})
+sprite('gull','bb......bb/..b....b../...bbbb...')
+sprite('ice','...ffff..../..fwwwlf.../.fwwwwllff./fwwwwlllllf/.fffffffff.')
+sprite('house','...dd.../..drrd../.drorrd./drrrrrrd/.dwwwsd./.dwbwsd./.dwbwsd./.dddddd.')
+sprite('barrel','.kkkkkk./kbbbbbbk/kbccccbk/kkkkkkkk/kbyyyybk/kbyyoybk/kkkkkkkk/kbbbbbbk/.kkkkkk.')
+$('mascot').src=art.drop.toDataURL();
+function flag(id){
+ const c=canvas(30,20),r=(...a)=>rect(c,...a),white='#fff',red='#e83742',blue='#164489',green='#008457';
+ r(0,0,30,20,white);
+ if(id==='us'){for(let y=0;y<20;y+=3)r(0,y,30,2,red);r(0,0,14,11,blue);for(let x=1;x<14;x+=3)for(let y=1;y<10;y+=3)r(x,y,1,1,white)}
+ if(id==='gb'){r(0,0,30,20,blue);for(let j of [5,2])for(let x=0;x<30;x++)for(let y of [x*.67,19-x*.67])r(x,y-j/2,1,j,j===5?white:red);for(let j of [8,4]){r(15-j/2,0,j,20,j===8?white:red);r(0,10-j/2,30,j,j===8?white:red)}}
+ if(id==='cn'){r(0,0,30,20,'#e53029');for(const [x,y] of [[5,5],[11,2],[13,4],[13,7],[11,9]]){r(x,y,2,2,'#ffda33')}r(3,5,6,2,'#ffda33');r(5,3,2,6,'#ffda33')}
+ if(id==='in'){r(0,0,30,7,'#ff9b37');r(0,14,30,6,green);r(13,8,4,5,blue);r(14,9,2,3,white)}
+ if(id==='jp'){for(let y=-5;y<=5;y++){let w=Math.round(Math.sqrt(30-y*y));r(15-w,10+y,w*2,1,'#c61838')}}
+ if(id==='mx'){r(0,0,10,20,'#007454');r(20,0,10,20,red);r(13,8,4,4,'#986131');r(12,12,6,1,green)}
+ if(id==='ca'){r(0,0,7,20,red);r(23,0,7,20,red);r(14,4,2,13,red);r(10,9,10,3,red);r(12,7,6,7,red)}
+ if(id==='ru'){r(0,7,30,7,blue);r(0,14,30,6,red)}
+ if(id==='ae'){r(0,0,30,7,green);r(0,14,30,6,'#172437');r(0,0,8,20,red)}
+ if(id==='ng'){r(0,0,10,20,green);r(20,0,10,20,green)}
+ if(id==='br'){r(0,0,30,20,green);for(let i=-7;i<=7;i++){let a=12-Math.round(1.6*Math.abs(i));r(15-a,10+i,2*a,1,'#ffdc30')}r(11,7,8,7,blue);r(12,9,5,1,white)}
+ if(id==='au'){r(0,0,30,20,'#143479');c.drawImage(art.gb,0,0,15,10);for(let [x,y] of [[7,15],[20,11],[23,4],[26,8],[23,16]])r(x-1,y-1,3,3,white)}
+ art[id]=c.canvas;
+ return '<img class="flag" alt="" src="'+c.canvas.toDataURL()+'">'
+}
+quotes.forEach(q=>q.flag=flag(q.id));
+// The illustrated coastline is defined in a 1440 × 800 world.
+const coast=[
+'39 202 59 176 49 161 74 147 62 132 109 119 160 125 194 116 222 123 247 113 276 125 299 120 302 142 338 142 356 155 338 167 337 192 367 203 383 185 374 157 398 151 412 168 435 166 452 198 477 212 442 224 433 242 412 242 391 261 380 284 357 304 366 339 353 330 343 306 314 308 291 323 305 350 331 353 344 338 357 338 345 357 367 362 365 384 389 395 376 405 349 392 333 372 292 366 259 340 240 298 230 293 249 336 226 316 208 276 189 247 186 220 174 193 148 174 122 167 99 188 78 185',
+'250 98 274 77 297 89 292 112 262 109','302 86 331 73 334 100 318 119 300 108','337 92 373 80 413 113 414 136 395 124 381 139 345 116','357 61 390 39 434 44 408 76 386 88',
+'432 71 474 38 538 35 579 45 590 72 561 90 552 121 520 143 500 174 478 159 468 124 443 114 458 96',
+'450 229 469 211 481 230','356 348 392 350 411 362 376 356','411 363 430 363 441 371 414 371',
+'378 399 397 379 437 387 465 403 490 408 503 435 546 444 580 463 566 493 550 509 543 541 515 552 500 586 470 600 455 636 436 661 449 688 426 677 408 645 410 606 420 565 416 526 381 504 365 469 350 451 365 421',
+'628 144 648 135 673 142 657 155 635 153','664 240 671 217 684 213 684 236','688 236 687 218 679 198 693 182 702 206 712 228',
+'648 301 655 270 684 268 677 248 708 237 729 221 733 208 750 210 761 196 789 184 774 171 751 193 742 185 733 200 721 191 719 171 744 140 777 109 802 112 832 133 811 146 798 144 799 160 836 161 851 142 891 123 912 138 930 116 944 157 960 146 948 106 973 104 993 117 1014 95 1049 77 1077 90 1060 111 1100 120 1126 101 1167 106 1202 126 1227 117 1234 134 1262 116 1300 134 1318 129 1362 141 1393 166 1377 178 1343 167 1355 193 1321 190 1303 216 1313 230 1288 250 1276 228 1298 192 1266 183 1228 201 1213 221 1240 236 1233 267 1210 272 1208 301 1194 304 1184 277 1167 286 1181 303 1179 329 1161 350 1137 357 1124 374 1142 400 1123 419 1105 411 1107 388 1091 375 1094 406 1112 442 1098 434 1077 396 1071 365 1049 351 1024 372 1002 417 993 418 976 378 963 359 935 352 899 339 914 357 927 360 915 383 867 404 844 369 822 332 805 319 777 318 778 298 814 291 794 279 811 268 798 256 778 275 759 277 769 300 752 290 733 268 719 270 740 296 731 301 706 274 687 286 679 305',
+'645 330 672 310 716 310 749 329 770 319 812 326 827 355 842 390 860 407 889 401 873 429 848 450 831 484 836 514 806 533 808 558 776 593 747 600 725 557 718 521 730 500 714 473 716 447 696 432 649 437 625 413 610 385 616 353',
+'854 506 871 489 869 530 852 549 846 535',
+'1231 314 1258 293 1261 271 1273 280 1268 303 1242 323 1220 325','1261 260 1278 244 1289 257 1274 269','1180 348 1191 336 1187 359 1179 366',
+'1193 383 1206 371 1209 400 1221 418 1209 431 1196 417','1174 424 1192 417 1186 454 1164 460 1141 447 1151 430','1080 428 1094 435 1132 477 1115 475','1135 477 1182 485 1200 493 1157 491','1196 449 1226 433 1213 451 1223 473 1207 461 1197 479','1246 457 1281 459 1321 493 1290 489 1273 477 1251 485','1002 422 1014 427 1012 444 1002 440',
+'1107 558 1141 543 1161 522 1196 505 1212 508 1218 526 1239 533 1249 498 1265 535 1287 560 1300 589 1285 618 1256 637 1228 633 1208 610 1177 600 1135 613 1114 615',
+'1242 644 1266 649 1255 663 1245 660','1365 623 1376 643 1355 666 1346 663 1358 645','1347 663 1345 677 1315 699 1306 690',
+'168 797 231 769 340 766 379 746 452 752 478 720 474 757 526 770 579 749 688 732 751 749 810 727 866 743 983 730 1087 755 1165 748 1286 782 1319 814 161 822'
+];
+function poly(c,str,color,scale=4){
+ let a=str.split(' ').map(Number);c.beginPath();for(let i=0;i<a.length;i+=2)c.lineTo(a[i]/scale,a[i+1]/scale);c.closePath();c.fillStyle=color;c.fill()
+}
+const mask=canvas(360,200);
+coast.forEach(s=>poly(mask,s,'#008646'));
+for(const hole of ['823 279 841 265 857 273 842 281','872 250 890 251 882 264 897 294 878 286','329 225 363 230 372 252 349 235 340 251','307 212 326 217 339 229 312 224','772 445 795 446 783 461'])poly(mask,hole,'#fe0100');
+let pixels=mask.getImageData(0,0,360,200).data;
+function land(x,y){let i=4*(x+y*360);return x>=0&&x<360&&pixels[i+3]>114&&pixels[i]<120}
+const terrain=$('terrain').getContext('2d');terrain.imageSmoothingEnabled=false;
+function paint(key,x,y,scale=1){let a=art[key];terrain.drawImage(a,Math.round(x/2-a.width*scale/2),Math.round(y/2-a.height*scale/2),a.width*scale,a.height*scale)}
+function noise(x,y){return Math.sin(x*.4+y*.7)+Math.cos(x*.13-y*.33)+Math.sin(x*.9-y*.18)}
+function ground(){
+ for(let y=0;y<200;y++)for(let x=0;x<360;x++){
+  let a=x*4,b=y*4,k=noise(x,y),ice=b<104+k*8||b>710||(a>430&&a<600&&b<183),sand=(a>600&&a<972&&b>316+k*6&&b<402+k*8)||(a>1120&&a<1260&&b>553+k*9&&b<596);
+  let on=land(x,y),edge=!land(x-1,y)||!land(x+1,y)||!land(x,y-1)||!land(x,y+1);
+  let col,onTop=land(x,y-1),next=land(x,y-2),near=onTop||land(x-1,y)||land(x+1,y)||land(x,y+1);
+  if(!on){
+   if(onTop)col=ice?'#579bc4':'#488468';
+   else if(next)col=ice?'#bbf1ff':'#d8ad65';
+   else if(near)col=ice?'#8abbcf':'#ffe69a';
+   else if(land(x,y-3)||land(x-2,y)||land(x+2,y)||land(x,y+2)||land(x-1,y-1)||land(x+1,y-1))col='#cefcf7';
+   else if(land(x,y-4)||land(x-3,y)||land(x+3,y)||land(x,y+3)||land(x-2,y-2)||land(x+2,y-2))col='#87f4e9';
+   else continue;
+  }else if(edge)col=ice?'#b9e3f3':sand?'#e9b65c':'#68b54f';
+  else if(ice)col=k>1.3?'#d3f1ff':'#f5fdff';
+  else if(sand)col=k>1.1?'#ffd375':k<-.8?'#ffeb9a':'#ffde83';
+  else{
+   let v=k*.7+1.25*Math.sin(x*.11+y*.22)+.7*Math.cos(.35*x-.07*y);
+   col=v>1.8?'#74ce62':v>.4?'#91da64':v>-1.25?'#a7e76e':'#b9ed77';
+  }
+  rect(terrain,x*2,y*2,2,2,col);
+  if(on&&!edge&&rand()<.09)rect(terrain,x*2,y*2,2,1,ice?'#d2f3ff':sand?'#f6bd53':rand()<.5?'#6dc558':'#d8f790');
+ }
+}
+ground();
+function scatter(key,points){for(let p of points)paint(key,...p)}
+for(let [x,y,n] of [[146,143,10],[245,154,11],[297,171,7],[409,198,7],[225,241,6],[437,430,12],[488,460,8],[442,540,4],[760,208,5],[834,194,11],[908,184,5],[1056,159,13],[1157,172,12],[1223,160,9],[1128,306,9],[1072,354,4],[766,475,8],[746,514,5],[805,428,4],[1235,591,6]]){
+ for(let j=0;j<n;j++){let u=x+rand()*72-36,v=y+rand()*45-22;if(land(Math.floor(u/4),Math.floor(v/4)))paint(y<255?'pine':'tree',u,v)}
+}
+scatter('peak',[[177,174],[199,190],[204,213],[225,226],[239,250],[400,467],[406,490],[425,512],[443,545],[438,571],[430,599],[720,259],[746,253],[772,181],[1005,315],[1033,308],[1056,318],[1082,306],[1032,293],[1126,209],[1148,198],[1171,212],[778,536],[1247,572]]);
+scatter('palm',[[290,335],[332,365],[382,420],[460,404],[508,474],[663,417],[787,421],[826,454],[877,380],[992,382],[1115,391],[1155,439],[1274,580],[1145,589]]);
+scatter('pyramid',[[774,363],[805,359],[790,374]]);
+scatter('cactus',[[260,290],[673,362],[706,372],[1211,571]]);
+scatter('rig',[[292,275],[468,511],[841,342],[1012,225],[1157,579]]);
+scatter('house',[[370,260],[357,265],[690,266],[707,276],[819,243],[891,227],[1107,276],[1161,313],[1247,611],[488,559],[779,497]]);
+paint('torii',1262,300);
+scatter('ice',[[568,135],[610,98],[355,711],[671,694],[711,712],[963,690],[1126,717],[1223,686]]);
+scatter('whale',[[181,571,2],[1047,645],[1370,365]]);
+scatter('gull',[[140,500],[165,485],[1065,565],[1087,555],[593,237],[567,225],[1300,410],[1323,400],[542,635],[565,615]]);
+
+function sea(){
+ const w=$('viewer').clientWidth,h=$('viewer').clientHeight,c=$('water').getContext('2d');
+ c.canvas.width=Math.round(w/2);c.canvas.height=Math.round(h/2);seed=135;
+ for(let i=0;i<w*h/1700;i++){
+  let x=Math.round(rand()*w/2),y=Math.round(rand()*h/2),t=rand();
+  let color=t<.5?'#62ccf1':'#91e3fb';
+  if(t>.92){rect(c,x-2,y,5,1,'#d8faff');rect(c,x,y-2,1,5,'#d8faff')}
+  else if(t<.16){for(let j=0;j<3;j++){rect(c,x+j*5,y,3,1,'#a7eaff');rect(c,x+j*5+3,y-1,2,1,'#a7eaff')}}
+  else{rect(c,x,y,2+Math.round(rand()*6),1,color);if(t>.74)rect(c,x+5,y+2,3,1,color)}
+ }
+}
+function at(x,y){return 'left:'+x/14.4+'%;top:'+y/8+'%;'}
+html('labels',[[134,391,'太平洋'],[531,340,'大西洋'],[959,543,'印度洋'],[1345,222,'太平洋'],[650,57,'北冰洋']].map(([x,y,s])=>'<span class="label" style="'+at(x,y)+'">'+s+'</span>').join(''));
+html('clouds',[[74,283,82],[249,73,70],[574,187,57],[853,68,80],[1293,91,100],[1349,548,64],[1042,473,54],[653,582,87],[315,631,87],[242,415,51],[47,632,53],[1320,729,45],[879,681,52]].map(([x,y,w])=>'<img class="sprite" style="'+at(x,y)+'width:'+w/14.4+'%" src="'+art.cloud.toDataURL()+'" alt="">').join(''));
+// Map pins represent reporting areas. AIS coordinates in detail are the actual reported positions.
+// One public query batch spans less than 100 square degrees in total.
+const zones=[
+ ['台灣海峽',22,119,25.7,121.6,1232,361],
+ ['新加坡',.75,103,1.8,104.8,1110,402],
+ ['韓國南岸',34,127,36,130,1177,261],
+ ['日本東京灣',34.6,139,36,140.4,1333,301],
+ ['阿曼灣',23,56,26,58.5,945,407],
+ ['麻六甲海峽',2,100,4.8,103,980,502],
+ ['鹿特丹外海',50.8,2,52.5,4.6,616,258],
+ ['英吉利海峽',49.6,-3,51,1.8,505,241],
+ ['直布羅陀',35,-6.8,36.8,-4.5,543,359],
+ ['馬爾他',35,13,36.8,16,739,291],
+ ['丹麥海峽群',54.5,10,57.2,13,842,116],
+ ['美國墨西哥灣岸',28,-96,30,-92,332,344],
+ ['美國西岸',32,-120,34,-117,144,309],
+ ['巴拿馬',8,-80,10,-78,323,417],
+ ['巴西東南岸',-24.5,-44.5,-22.5,-42.5,602,588],
+ ['南非開普敦',-35,17,-33,19.5,785,645],
+ ['澳洲東岸',-35,150,-33,152.5,1318,548]
+].map(([label,s,w,n,e,x,y],id)=>({label,s,w,n,e,x,y,id}));
+const AIS='https://ais.openwaters.io/v1/vessels',aisDocs='https://openwaters.io/api/ais/';
+const fleetUrls=[zones.slice(0,6),zones.slice(6,11),zones.slice(11)].map(group=>
+ AIS+'?'+group.map(z=>'bbox='+[z.s,z.w,z.n,z.e].join(',')).join('&')+'&kind=vessel&type=80-89&max_age=15m&max_age_moving=15m');
+const freshnessMs=15*60000;
+let liveShips=[],shipBusy=false,shipResult='loading',shipChecked=0,expiryTimer,activeZone=null,activeShip='',tagFrame,shipStart=0,shipRequestTimes=[],shipAttribution=[],partialCheck=false;
+const esc=value=>String(value??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[s]);
+const clean=(s,n=60)=>typeof s==='string'?s.replace(/[@\u0000-\u001f]/g,' ').trim().slice(0,n):'';
+const validTime=t=>Number.isFinite(t)&&t<=Date.now()&&Date.now()-t<freshnessMs;
+const byTime=(a,b)=>b.ts-a.ts;
+function parseAIS(f){
+ const p=f?.properties,xy=f?.geometry?.coordinates;
+ if(!p||f.geometry?.type!=='Point'||!Array.isArray(xy)||!xy.every(Number.isFinite)||xy.length<2)return null;
+ const id=String(p.mmsi??f.id),ts=Date.parse(p.seen);
+ if(!/^[1-9]\d{8}$/.test(id)||!validTime(ts)||p.kind&&p.kind!=='vessel')return null;
+ const [lon,lat]=xy,zone=zones.find(a=>lat>=a.s&&lat<=a.n&&lon>=a.w&&lon<=a.e);
+ if(!zone||!Number.isInteger(+p.type)||+p.type<80||+p.type>89)return null;
+ if(p.position_time&&!validTime(Date.parse(p.position_time)))return null;
+ return {id,p,ts,lon,lat,zone:zone.id}
+}
+function oilRecord(hit,record){
+ const p=record?.properties;
+ if(!p||String(p.mmsi??record.id)!==hit.id)return null;
+ const reg=p.particulars||{};
+ const type=clean(reg.ship_type||reg.type||p.ship_type_name,100);
+ // AIS codes 80–89 alone also include other tankers. Require an oil-specific type.
+ if(!/\b(oil|petroleum|crude|products?|vlcc|ulcc)\b/i.test(type)||!/tanker|oil carrier|crude carrier|vlcc|ulcc/i.test(type)||/chemical|asphalt|bitumen|liquefied|gas carrier|vegetable/i.test(type))return null;
+ if(hit.p.imo&&p.imo&&String(hit.p.imo)!==String(p.imo))return null;
+ const newer=parseAIS(record);
+ if(Date.parse(p.seen)>hit.ts&&!newer)return null;
+ const fresh=newer&&newer.ts>=hit.ts?newer:hit;
+ const destination=clean(fresh.p.destination||p.destination||p.dest,40);
+ const dest=!destination||/^(unknown|n\/?a|not available|tbn|tba|for orders|orders|none|-+)$/i.test(destination)?'未知':destination;
+ const credits=Object.values(p.sources||{}).flatMap(x=>[clean(x?.credit,120),clean(x?.license,45)]).filter(Boolean);
+ return {...fresh,name:clean(fresh.p.name||p.name)||'MMSI '+hit.id,dest,type,credits:[...credits,...Object.values(record.attribution||{}).map(x=>clean(x,160))].filter(Boolean)}
+}
+function scheduleTags(){
+ cancelAnimationFrame(tagFrame);tagFrame=requestAnimationFrame(arrangeTags)
+}
+function arrangeTags(){
+ if($('ships').hidden||!$('cargoCheck').checked||$('viewer').classList.contains('statMode'))return;
+ const world=$('world').getBoundingClientRect(),mini=world.width<795;
+ const vessels=[...$('ships').querySelectorAll('.cargo')];$('viewer').classList.toggle('tight',world.width<1150||vessels.length>12);
+ const taken=[...document.querySelectorAll('#prices .tag,#prices .bullseye,.cargo,#voyageTools,#zoom,#summary,#strip,#fleet,#mapTools,.key')].map(n=>n.getBoundingClientRect()).filter(r=>r.width);
+ const hits=(r,t)=>r.left<t.right+2&&r.right>t.left-2&&r.top<t.bottom+2&&r.bottom>t.top-2;
+ for(const el of vessels){
+  const tag=el.querySelector('.cargoTag');
+  el.classList.remove('compact');
+  let choice=null;
+  for(let compact of (mini?[false,true]:[false])){
+   el.classList.toggle('compact',compact);
+   const a=el.getBoundingClientRect(),{width:w,height:h}=tag.getBoundingClientRect(),cw=a.width/2,ch=a.height/2;
+   const g=2;
+   const spots=[[0,ch+g],[0,-ch-h-g],[cw+w/2+2,-h/2],[-cw-w/2-2,-h/2],[w*.35,ch+g],[-w*.35,ch+g],[w*.35,-ch-h-g],[-w*.35,-ch-h-g]];
+   
+   for(const [x,y] of spots){
+    const left=Math.min(world.right-w-10,Math.max(world.left+10,a.left+cw+x-w/2)),top=a.top+ch+y;
+    const r={left,top,right:left+w,bottom:top+h};
+    if(taken.some(t=>hits(r,t)))continue;
+    choice={left:left+w/2-a.left,top:top-a.top,r};break
+   }
+   if(choice)break
+  }
+  tag.style.visibility=choice?'visible':'hidden';
+  if(choice){tag.style.left=choice.left+'px';tag.style.top=choice.top+'px';taken.push(choice.r)}
+  else{tag.style.left='50%';tag.style.top='100%';taken.push(tag.getBoundingClientRect())}
+ }
+}
+
+const boatAsset=art.tanker.toDataURL();
+const visibleFleet=()=>liveShips.filter(v=>validTime(v.ts));
+function shipStatus(){
+ if(shipBusy)return liveShips.length?'核對中 · '+visibleFleet().length+' 艘':'查詢中…';
+ if(['failed','limited'].includes(shipResult)){
+  const state=shipResult==='limited'?'暫時限流':'連線失敗';
+  return visibleFleet().length?visibleFleet().length+' 艘 · '+state:state
+ }
+ if(shipResult==='unverified')return '船型未確認';
+ return (partialCheck?'已確認 ':'')+visibleFleet().length+' 艘'
+}
+function fleetMessage(){
+ if(shipBusy)return '正在查詢船位與核對油輪船型…';
+ if(shipResult==='limited'||shipResult==='failed'){
+  const message=shipResult==='limited'?'船位來源限制了查詢次數。':'這次未能取得 AIS 船位或船籍。';
+  return message+(visibleFleet().length?'只保留近 15 分鐘仍有效的船位。':'目前無法確認船數，稍後會自動重試。')
+ }
+ if(shipResult==='unverified')return '有收到液貨船回報，但未確認為原油或成品油輪。';
+ return visibleFleet().length?'依最近回報時間排序。':'查詢海域近 15 分鐘內沒有符合條件的油輪回報。'
+}
+function shipLayerState(){
+ const visible=!$('ships').hidden,count=visibleFleet().length;
+ $('statShips').setAttribute('aria-pressed',String(visible));
+ $('statShips').querySelector('span').textContent=!visible?'顯示油輪':count?count+' 艘':shipBusy?'查詢中':'查船位';
+ $('statShips').title=visible?(count?'隱藏油輪圖示':'查看船位查詢狀態'):'顯示油輪圖示';
+ $('shipNotice').hidden=visible&&count>0;
+ $('shipNoticeText').textContent=visible?fleetMessage():'油輪圖層已關閉。';
+ $('noticeAction').textContent=visible?'查詢詳情':'顯示油輪';
+}
+function shipPaint(){
+ liveShips=visibleFleet().sort(byTime);
+ const list=liveShips,hasShips=!!list.length;
+ $('fleet').querySelector('img').src=boatAsset;
+ $('fleet').querySelector('span').innerHTML='<small>油輪 · 近 15 分鐘</small><b>'+shipStatus()+'</b>';
+ $('viewShips').textContent='油輪清單';
+ $('reloadShips').disabled=shipBusy;
+ $('reloadShips').textContent=shipBusy?'查詢中…':'更新船位';
+ $('viewer').classList.toggle('oil',hasShips);
+ shipLayerState();
+ html('ships',zones.map(z=>{
+  const inZone=list.filter(v=>v.zone===z.id);
+  if(!inZone.length)return '';
+  const tip=inZone.length===1?'目的地 '+inZone[0].dest:'查看 '+inZone.length+' 艘油輪';
+  return '<button class="vessel cargo" aria-label="'+esc(z.label+' '+inZone.length+' 艘油輪')+'" data-zone="'+z.id+'" title="'+esc(z.label+' · '+tip)+'" style="'+at(z.x,z.y)+'--delay:-'+z.id*.35+'s"><img src="'+boatAsset+'" alt=""><span class="cargoTag"><span class="vol"><span class="seaName">'+z.label+' · </span>'+inZone.length+' 艘</span><span class="port">'+esc(tip)+'</span></span></button>'
+ }).join(''));
+ scheduleTags();
+ if(showing==='fleet'||showing==='ship'){
+  const top=$('dialog').scrollTop;
+  if(showing==='fleet')fleet(activeZone);else singleShip(activeShip);
+  $('dialog').scrollTop=top
+ }
+ clearTimeout(expiryTimer);
+ if(hasShips)expiryTimer=setTimeout(shipPaint,Math.max(25,Math.min(...liveShips.map(v=>v.ts))+freshnessMs-Date.now()+5))
+}
+async function loadFleet(manual=false){
+ if(shipBusy)return;
+ const now=Date.now();
+ if(manual&&now-shipStart<15000){
+  if(showing==='fleet'){$('scanAgain').textContent='請在 '+Math.ceil((15000-now+shipStart)/1000)+' 秒後再試'}
+  $('quoteNote').textContent='船位剛查詢過，請在 '+Math.ceil((15000-now+shipStart)/1000)+' 秒後再試';
+  $('quoteNote').hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>$('quoteNote').hidden=true,3000);return
+ }
+ shipRequestTimes=shipRequestTimes.filter(t=>now-t<61000);
+ shipBusy=true;shipStart=now;shipPaint();
+ try{
+  const batches=await Promise.allSettled(fleetUrls.map(request));
+  const valid=batches.map(r=>r.value).filter(r=>r?.type==='FeatureCollection'&&Array.isArray(r.features));
+  if(!valid.length)throw batches.find(r=>r.reason?.status===429)?.reason||batches[0].reason||Error('No AIS feed');
+  shipAttribution=[...new Set(valid.flatMap(r=>Object.values(r.attribution||{})).map(a=>clean(a,180)).filter(Boolean))];
+  const candidates=new Map();
+  for(const f of valid.flatMap(r=>r.features)){
+   const v=parseAIS(f);if(v&&(!candidates.has(v.id)||candidates.get(v.id).ts<v.ts))candidates.set(v.id,v)
+  }
+  // Build a replacement set off-screen. Never clear the visible layer during a refresh.
+  // Reuse a recent vessel type only with a matching identity and a new AIS position.
+  const previous=new Map(visibleFleet().map(v=>[v.id,v])),next=new Map();
+  partialCheck=valid.length!==fleetUrls.length||valid.some(a=>a.truncated);
+  for(const v of previous.values()){
+   const batch=batches[v.zone<6?0:v.zone<11?1:2].value;
+   if(!Array.isArray(batch?.features)||batch.type!=='FeatureCollection'||batch.truncated)next.set(v.id,v)
+  }
+  const pending=[];
+  let checkedDetails=0,failedDetails=0,limited=false;
+  function verify(hit,record){
+   checkedDetails++;
+   const v=oilRecord(hit,record);
+   if(v&&validTime(v.ts)){
+    const old=previous.get(hit.id);
+    next.set(hit.id,old&&old.ts>v.ts?old:{...v,verifiedAt:Date.now()})
+   }else next.delete(hit.id)
+  }
+  for(const hit of candidates.values()){
+   const old=previous.get(hit.id);
+   if(hit.p.particulars?.ship_type||hit.p.particulars?.type||hit.p.ship_type_name){
+    verify(hit,{properties:hit.p,id:hit.id});
+   }else if(old&&validTime(old.verifiedAt)&&(!old.p.imo||!hit.p.imo||String(old.p.imo)===String(hit.p.imo))&&(!old.p.name||!hit.p.name||old.p.name===hit.p.name)){
+    const v=oilRecord(hit,{id:hit.id,properties:{mmsi:hit.id,particulars:{ship_type:old.type},name:old.name}});
+    if(v)next.set(hit.id,old.ts>hit.ts?old:{...v,credits:old.credits,verifiedAt:old.verifiedAt});
+   }else pending.push(hit)
+  }
+  // Spread lookups across areas rather than exhausting the request allowance in one port.
+  const buckets=zones.map(z=>pending.filter(v=>v.zone===z.id).sort(byTime));
+  const queue=[];
+  while(buckets.some(a=>a.length))for(const a of buckets)if(a.length)queue.push(a.shift());
+  const max=Math.max(0,Math.min(75,90-shipRequestTimes.length));
+  const chosen=queue.slice(0,max);
+  partialCheck=partialCheck||queue.length>max;
+  const publish=()=>{
+   liveShips=[...next.values()].filter(v=>validTime(v.ts));
+   shipPaint()
+  };
+  if(!previous.size&&next.size)publish();
+  async function worker(){
+   while(chosen.length){
+    if(limited||Date.now()-shipStart>20000){partialCheck=true;return}
+    const hit=chosen.shift();
+    try{
+     shipRequestTimes.push(Date.now());
+     verify(hit,await request(AIS+'/'+hit.id));
+     if(!previous.size&&(next.size===1||next.size%8===0)&&next.has(hit.id))publish()
+    }catch(err){
+     partialCheck=true;failedDetails++;
+     if(err.status===429)limited=true
+    }
+   }
+  }
+  await Promise.all(Array.from({length:5},worker));
+  liveShips=[...next.values()].filter(v=>validTime(v.ts));
+  shipResult=liveShips.length?'ready':limited||(!max&&pending.length)?'limited':candidates.size&&!checkedDetails&&failedDetails?'failed':candidates.size?'unverified':'ready';
+ }catch(err){
+  shipResult=err?.status===429?'limited':'failed';
+  // Network errors are not evidence that the previously observed vessels departed.
+  liveShips=visibleFleet();partialCheck=true
+ }
+ finally{
+  shipChecked=Date.now();shipBusy=false;shipPaint();
+  if(manual){
+   $('quoteNote').textContent='近 15 分鐘油輪 · '+shipStatus()+' · '+tw(shipChecked).slice(-8);
+   $('quoteNote').hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>$('quoteNote').hidden=true,4200)
+  }
+ }
+}
+$('cargoCheck').onchange=()=>{$('ships').classList.toggle('hideInfo',!$('cargoCheck').checked);scheduleTags()};
+$('reloadShips').onclick=()=>loadFleet(true);
+$('statShips').querySelector('img').src=boatAsset;
+$('statShips').onclick=$('noticeAction').onclick=()=>{
+ const layer=document.querySelector('[data-layer="ships"]');
+ if(layer.checked&&!visibleFleet().length){fleet();return}
+ layer.checked=!layer.checked;layer.onchange()
+};
+let zoom=1,dx=0,dy=0,W,H,rw,rh,port;
+function layout(){
+ W=$('viewer').clientWidth;H=$('viewer').clientHeight;port=matchMedia('(max-aspect-ratio:1/1)').matches;
+ rw=Math.min(W,H*2.3);rh=Math.min(port?H-152:H,rw/1.48);
+ if(port){rh=Math.max(160,Math.min(W/1.25,H-(H>=680?380:260)));rw=Math.min(W*1.03,rh*1.92)}
+ sea();position()
+}
+function position(){
+ let w=rw*zoom,h=rh*zoom;
+ const bound=(v,d)=>Math.min(d,Math.max(-d,v));
+ dx=bound(dx,Math.max(0,(w-W)/2+(zoom>1?W*.22:0)));dy=bound(dy,Math.max(0,(h-H)/2+(zoom>1?H*.35:0)));
+ let factor=Math.max(port?.76:.50,Math.min(1.12,w/1310,h/684));
+ let t=$('world').style;
+ t.width=w+'px';t.height=h+'px';t.transform='translate('+((W-w)/2+dx)+'px,'+((H-h)/2+dy-(port?5:0))+'px)';
+ t.setProperty('--factor',factor);
+ t.setProperty('--tagScale', Math.min(1.12,w/1280,h/645));
+ $('viewer').classList.toggle('statMini',w<846||h<397);$('viewer').classList.toggle('mini',w<795);
+ $('viewer').classList.toggle('magnified',w>884);
+ scheduleTags()
+ $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=5;
+}
+function scaleTo(z,x=0,y=0){
+ z=Math.min(5,Math.max(1,z));dx=x-(x-dx)*z/zoom;dy=y-(y-dy)*z/zoom;zoom=z;position()
+}
+$('plus').onclick=()=>scaleTo(zoom*1.4);
+$('minus').onclick=()=>scaleTo(zoom/1.4);
+$('home').onclick=()=>{zoom=1;dx=dy=0;position()};
+const touch=$('touch'),pointers=new Map();
+let moved=false,origin;
+function center(){let [a,b]=[...pointers.values()];return b?[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])]:a}
+function fromCenter(x,y){return [x-W/2,y-touch.getBoundingClientRect().top-H/2+(port?5:0)]}
+touch.addEventListener('wheel',e=>{e.preventDefault();scaleTo(zoom*Math.exp(-e.deltaY*.0015),...fromCenter(e.clientX,e.clientY))},{passive:false});
+touch.onpointerdown=e=>{if(e.button!==0)return;if(!pointers.size){moved=false;origin=[e.clientX,e.clientY]}pointers.set(e.pointerId,[e.clientX,e.clientY]);e.target.setPointerCapture(e.pointerId);touch.classList.add('drag')};
+touch.ondragstart=()=>false;
+touch.onpointermove=e=>{
+ if(!pointers.has(e.pointerId))return;
+ let [x,y,d]=center();pointers.set(e.pointerId,[e.clientX,e.clientY]);let [a,b,c]=center();
+ if(d||Math.hypot(a-origin[0],b-origin[1])>4)moved=true;
+ if(d&&c)scaleTo(zoom*c/d,...fromCenter(x,y));dx+=a-x;dy+=b-y;position()
+};
+touch.onpointerup=touch.onpointercancel=e=>{pointers.delete(e.pointerId);if(!pointers.size)touch.classList.remove('drag')};
+touch.addEventListener('click',e=>{if(moved&&e.detail){e.stopPropagation();e.preventDefault()}},true);
+window.addEventListener('resize',layout);
+function showList(on){
+ if(!on)scheduleTags();
+ $('mapTab').setAttribute('aria-pressed',!on);$('listTab').setAttribute('aria-pressed',on);$('list').hidden=!on;
+ for(let e of $('viewer').children)if(e!==$('list'))e.inert=on
+}
+$('listTab').onclick=()=>{
+ if(isStats())paintTable();
+ showList(true);$('list').scrollTop=0;$('mapTab').focus({preventScroll:true})
+};
+$('mapTab').onclick=()=>{showList(false);$('listTab').focus({preventScroll:true})};
+function layerToggle(open){$('layerPanel').hidden=!open;$('layers').setAttribute('aria-expanded',open)}
+$('layers').onclick=()=>layerToggle($('layerPanel').hidden);
+document.querySelectorAll('[data-layer]').forEach(el=>el.onchange=()=>{el.dataset.layer.split(',').forEach(id=>$(id).hidden=!el.checked);shipLayerState();scheduleTags()});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#layerPanel,#layers'))layerToggle(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')layerToggle(false)});
+let sound=false,ac;
+$('audio').onclick=()=>{
+ sound=!sound;html('audio',icon(sound?'sound':'muted'));$('audio').setAttribute('aria-pressed',sound);$('audio').title=sound?'關閉音效':'開啟音效';$('audio').setAttribute('aria-label',$('audio').title)
+};
+document.addEventListener('click',e=>{
+ if(!sound||!e.target.closest('button')||!window.AudioContext)return;
+ ac??=new AudioContext();let o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=585;o.frequency.setValueAtTime(780,ac.currentTime+.047);g.gain.value=.03;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.13);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.14)
+});
+const source={oil:'https://oilprice.com/oil-price-charts/',api:'https://americasoilwatch.com/api'};
+function link(url,name){return '<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+name+'</a>'}
+let showing='';
+function modal(title,content,id){
+ showing=id;html('title',title);html('content',content);if(!$('dialog').open)$('dialog').showModal()
+}
+$('close').onclick=()=>$('dialog').close();
+$('dialog').onclose=()=>showing='';
+$('dialog').onclick=e=>{if(e.target===$('dialog')){let r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()}};
+function aisInfo(){
+ return '<p class="meta">只列出 '+zones.length+' 個海域內近 15 分鐘回報、且船籍資料可辨識為原油或成品油輪的船舶，含停泊船。圖示按海域合併，點開可查座標。每輪最多另查 75 艘候選船的船籍，僅在本頁暫用 15 分鐘內核實的船型。岸台涵蓋有限，艘數不代表全球總量。</p><p class="ref">'+link(aisDocs,'Open Waters AIS 說明')+' · '+link('https://openwaters.io/ais/vessels','查看來源地圖')+'</p><details><summary>查詢海域與原始資料</summary><p class="meta">'+zones.map(z=>z.label).join('、')+'</p>'+fleetUrls.map((u,i)=>link(u,['亞洲','歐洲','美洲、非洲及大洋洲'][i])).join(' · ')+'<p class="meta">'+esc(shipAttribution.join(' · '))+'</p></details>'
+}
+function fleet(zone=null){
+ activeZone=zone;
+ const list=visibleFleet().filter(v=>zone===null||v.zone===zone);
+ const note=fleetMessage();
+ modal(zone===null?'當下油輪':zones[zone].label+'油輪',
+ '<p class="meta">'+note+(partialCheck&&shipResult==='ready'?' 本次僅完成部分查核。':'')+'</p>'+
+ (shipChecked&&!shipBusy?'<p class="meta">上次查詢　'+tw(shipChecked)+'（台灣）</p>':'')+
+ (zone===null?'':'<button class="frame" id="allZones">全部海域</button>')+
+ list.map(v=>'<button class="logrow" data-ship="'+v.id+'"><span>'+esc(v.name)+'<small>目的地　'+esc(v.dest)+'</small></span><span>'+zones[v.zone].label+'<small>'+tw(v.ts).slice(-8)+' 回報</small></span></button>').join('')+
+ '<button class="frame" id="scanAgain" '+(shipBusy?'disabled':'')+'>'+(shipBusy?'查詢中…':'更新船位')+'</button><h3>船位範圍</h3>'+aisInfo(),'fleet');
+ if($('allZones'))$('allZones').onclick=()=>fleet();
+ $('scanAgain').onclick=()=>loadFleet(true)
+}
+function singleShip(id){
+ const v=visibleFleet().find(e=>e.id===id);activeShip=id;
+ if(!v){
+  modal('油輪船位','<p>'+(shipBusy?'正在重新核對船位…':'沒有符合時限的最新回報，已隱藏這艘船的資料。')+'</p><button class="frame" id="backFleet">回到油輪清單</button>','ship')
+ }else{
+  const speed=Number.isFinite(v.p.sog)&&v.p.sog>=0&&v.p.sog<102.3?v.p.sog.toFixed(1)+' 節':'未知';
+  const line=(k,val)=>'<div class="row"><span>'+k+'</span><b>'+esc(val)+'</b></div>';
+  modal(esc(v.name),'<p class="meta">AIS 回報　'+tw(v.ts)+'（台灣）<br>'+esc(v.type)+' · MMSI '+id+'</p><div class="stats">'+line('海域',zones[v.zone].label)+line('申報目的地',v.dest)+line('航速',speed)+line('載油桶數','未知')+line('是否待售','未知')+'</div><p class="meta">座標　'+v.lat.toFixed(4)+', '+v.lon.toFixed(4)+'</p><p>目的地由船方申報，可能變更。AIS 無法確認本次實際載油量與買賣狀態。</p>'+link(AIS+'/'+id,'核對 Open Waters AIS 回報')+'<p class="meta">'+esc(v.credits.join(' · '))+'</p><button class="frame" id="backFleet">回到油輪清單</button>','ship')
+ }
+ $('backFleet').onclick=()=>fleet(activeZone)
+}
+$('fleet').onclick=$('shipList').onclick=$('viewShips').onclick=()=>fleet();
+$('ships').onclick=e=>{
+ const el=e.target.closest('[data-zone]');if(!el)return;
+ activeZone=Number(el.dataset.zone);const list=visibleFleet().filter(v=>v.zone===activeZone);
+ if(list.length===1)singleShip(list[0].id);else fleet(activeZone)
+};
+$('content').addEventListener('click',e=>{
+ const el=e.target.closest('[data-ship]');if(!el)return;
+ singleShip(el.dataset.ship);$('dialog').scrollTop=0
+});
+source.straits='https://straits.live/status';
+const feeds=quotes.slice(0,2);feeds[0].url=source.api+'/v1/wti';feeds[1].url=source.api+'/v1/brent';
+// Embedded reference capture. Keep the upstream quote clock separate from the poll clock.
+const baselines=[{priceUsd:77.20,contract:'CLF27.NYM'},{priceUsd:84.77,contract:'BZG27.NYM'}];
+feeds.forEach((q,i)=>{
+ const a=baselines[i];
+ q.alt={...a,provider:'Yahoo Finance',quoteType:'settled',sessionDate:'2026-12-11',snapshot:true};
+ q.ts=Date.parse(i?'2026-12-14T03:18:15Z':'2026-12-14T03:31:27.882Z');
+
+ q.data={snapshot:true,straits:true,contract:a.contract,checkOnly:!i,provider:'Straits · Yahoo Finance',changeAgainst:'2026-12-11',note:i?'與前收盤比較':'與 AmericasOilWatch 收盤比較'};
+});
+const two=n=>n.toFixed(2),sign=n=>(n>0?'+':'')+two(n);
+const tw=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+let sort='',dir=1,busy=false,checked=0;
+function status(q){
+ if(!q.data||q.data.snapshot)return '快照';
+ if(q.error)return '暫存';
+ if(q.data.quoteType==='settled'||/close/.test(q.data.quoteStatus))return '收盤';
+ if(q.data.quoteStatus!=='current'||Date.now()-q.ts>30*60000)return '延遲';
+ return q.data.quoteType==='intraday'?'盤中':'參考價'
+}
+function color(q){return q.pct>0?'up':q.pct<0?'down':''}
+function change(q){return '<span class="change '+color(q)+'">'+(q.pct==null?'—':(q.pct>0?'▲ ':q.pct<0?'▼ ':'')+two(Math.abs(q.pct))+'%')+'</span>'}
+function tile(q){return '<span class="name">'+q.flag+q.name+'<small class="stamp">'+status(q)+'</small></span><span class="value">$'+two(q.price)+change(q)+'</span>'}
+function rows(){
+ let data=[...quotes];if(sort)data.sort((a,b)=>a[sort]==null?1:b[sort]==null?-1:(a[sort]-b[sort])*dir);
+ html('rows',data.map(q=>'<button class="line" data-q="'+q.id+'"><span><span class="name">'+q.flag+q.name+'</span><small>'+q.en+' · '+status(q)+'</small></span><strong>$'+two(q.price)+'</strong>'+change(q)+'<span>'+quoteTime(q)+'</span></button>').join(''))
+}
+function quoteTime(q){
+ if(!q.data)return '12/14 快照';
+ return (q.data.checkOnly?'查詢 ':'')+tw(q.ts).slice(5,16)
+}
+function render(){
+ scheduleTags();
+ const old=document.activeElement,focus=old?.dataset.q,parent=old?.parentElement;
+ html('prices',quotes.map(q=>'<button class="pin" data-q="'+q.id+'" style="'+at(q.x,q.y)+'" aria-label="'+q.name+' '+two(q.price)+' 美元 '+status(q)+'"><span class="tag">'+tile(q)+'</span><span class="bullseye"></span></button>').join(''));
+ html('summary',feeds.map(q=>'<button class="panel" data-q="'+q.id+'">'+tile(q)+'</button>').join(''));
+ html('strip',quotes.map(q=>'<button class="panel" data-q="'+q.id+'">'+tile(q)+'</button>').join(''));
+ rows();
+ if(focus)parent.querySelector('[data-q="'+focus+'"]')?.focus({preventScroll:true});
+ $('updateNow').disabled=busy;
+ $('updateNow').querySelector('b').textContent=busy?'更新中…':'更新報價';
+ let count=feeds.filter(q=>q.data&&!q.error&&!q.data.snapshot).length;
+ $('status').textContent=busy?'更新行情中':count===0?'快照 · 查看來源':count===1?'部分更新 · 來源':'行情來源';
+ $('status').title='查看資料來源與更新時間';
+ if(showing==='about'){let scroll=$('dialog').scrollTop;about();$('dialog').scrollTop=scroll}
+ let item=quotes.find(q=>q.id===showing);if(item)detail(item)
+}
+document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{
+ dir=sort===b.dataset.sort?-dir:-1;sort=b.dataset.sort;
+ document.querySelectorAll('[data-sort]').forEach(n=>n.textContent=(n.dataset.sort==='price'?'價格':'漲跌幅')+' '+(sort!==n.dataset.sort?'↕':dir===1?'▲':'▼'));rows()
+});
+function detail(q){
+ let d=q.data;
+ const quoteInfo=d?'<p>'+(d.checkOnly?'來源查詢時間（無成交時間）':'報價時間')+' · 台灣<br><b>'+tw(q.ts)+'</b></p><p id="provider" class="meta"></p>'+(d.straits?link(source.straits,'Straits 原始報價')+' · ':'')+link(q.url,'AmericasOilWatch 原始資料'):
+ '<p>2026/12/14 查閱的固定快照。來源當時標示延遲 '+q.delay+'。</p>'+link(source.oil,'核對 Oilprice.com 報價表');
+ modal(q.flag+q.name,'<p class="meta">'+q.cn+' · '+q.en+'</p><div class="stats">'+status(q)+' · 美元／桶<div class="big">$'+two(q.price)+'</div><div class="row"><b>漲跌 '+(q.change==null?'—':sign(q.change))+'</b>'+change(q)+'</div></div>'+quoteInfo+(q.error?'<p class="meta">上次更新未成功，保留原有資料。</p>':'')+'<button id="locate" class="frame">在地圖上查看</button><button class="frame" id="verify">查看全部來源</button>',q.id);
+ if(d)$('provider').textContent=[d.provider||d.dataSource,d.contractLabel,d.contract?'合約 '+d.contract:'',d.changeAgainst?'漲跌基準日 '+d.changeAgainst:'',d.note||'回傳狀態 '+d.quoteStatus].filter(Boolean).join(' · ');
+ $('verify').onclick=about;
+ $('locate').onclick=()=>{
+  $('dialog').close();showList(false);
+  let layer=document.querySelector('[data-layer^="prices"]');layer.checked=true;layer.onchange();
+  zoom=Math.min(5,Math.max(1.65,1170/rw));dx=(.5-q.x/1440)*rw*zoom;dy=(.5-q.y/800)*rh*zoom+45;position()
+ }
+}
+$('viewer').addEventListener('click',e=>{let node=e.target.closest('[data-q]');if(node)detail(quotes.find(q=>q.id===node.dataset.q))});
+function about(){
+ modal('行情與資料來源','<p class="meta">台灣時間 · '+(busy?'正在連線':checked?'上次查詢 '+tw(checked):'尚未查詢')+'</p><h3>WTI 與布蘭特</h3><p>'+link(source.straits,'Straits 原始報價')+' 每分鐘查詢，'+link(source.api,'AmericasOilWatch')+' 每 5 分鐘比對。主要採 Yahoo Finance 近月期貨，部分時段可能有 EIA 現貨備援。報價有延遲，非交易所逐筆行情。</p>'+
+ feeds.map(q=>'<div class="row">'+link(q.url,q.en+' 核對資料')+'<b>'+status(q)+'</b></div><p class="meta">'+(q.error?'未能更新 · ':'')+(q.data?(q.data.straits?'Straits':'AmericasOilWatch')+' · '+(q.data.checkOnly?'來源查詢 ':'報價 ')+tw(q.ts):'顯示 2026/12/14 快照')+'</p>').join('')+
+ '<div id="compare" class="meta"></div><button class="frame" id="refresh" '+(busy?'disabled':'')+'>'+(busy?'查詢中…':'重新取得報價')+'</button><h3>其他五個地區的油價快照</h3><p>'+link(source.oil,'Oilprice.com')+' · 2026/12/14 查閱。不同地區更新時間不一，點選油種可查看來源當時的延遲。</p><h3>各地需求與供需</h3><p>2026 年第 3 季的日均估計，獨立於報價更新。</p><button class="dataNotes">核對 EIA 表格與計算方式</button><h3>當下油輪</h3>'+aisInfo(),'about');
+ $('compare').textContent=feeds.map(q=>q.alt?q.en+(q.alt.snapshot?' 收盤快照 $':' 比對值 $')+two(q.alt.priceUsd)+'（'+(q.alt.sessionDate||'無交易日')+'）':'').filter(Boolean).join(' · ');
+ $('refresh').onclick=()=>refresh(true)
+}
+$('about').onclick=$('status').onclick=about;
+
+async function request(url){
+ const r=await fetch(url,{signal:AbortSignal.timeout(9000),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+ if(!r.ok)throw Object.assign(Error('HTTP '+r.status),{status:r.status});
+ return r.json()
+}
+function accept(q,d,ts){
+ if(!Number.isFinite(ts)||!Number.isFinite(d.priceUsd)||ts>Date.now()+60000||ts<(q.ts||Date.parse('2026-12-14T02:20:00Z')))return false;
+ Object.assign(q,{ts,data:d,price:d.priceUsd,change:Number.isFinite(d.changeUsd)?d.changeUsd:null,pct:Number.isFinite(d.changePct)?d.changePct:null,error:false});return true
+}
+function updateQuote(q,s){
+ const name=q.id==='us'?'wti':'brent',a=q.alt;
+ const time=Date.parse(s?.marketTime),check=Date.parse(s?.oilAsOf),price=s?.[name],code=s?.[name+'Symbol'];
+ const ts=name==='wti'?check:time;
+ if(s?.dataHealth?.oil?.source==='live'&&Number.isFinite(price)&&typeof code==='string'&&Number.isFinite(time)&&Math.abs(check-time)<7200000){
+  const d={straits:true,provider:'Straits · Yahoo Finance',contract:code,priceUsd:price,checkOnly:name==='wti',quoteType:s.marketClosed?'settled':'intraday',quoteStatus:'current'};
+  if(name==='brent'&&Number.isFinite(s.change24hUsd)&&Number.isFinite(s.change24h)){
+   d.changeUsd=s.change24hUsd;d.changePct=s.change24h;d.note=s.changeSource==='prev-close'?'與前收盤比較':'來源 24 小時變動'
+  }else if(a&&a.contract===code&&a.quoteType==='settled'&&/^\d{4}-\d{2}-\d{2}$/.test(a.sessionDate)&&Date.parse(a.sessionDate)<ts&&ts-Date.parse(a.sessionDate)<5*86400000&&a.priceUsd!==0&&!s.marketClosed){
+   d.changeUsd=price-a.priceUsd;d.changePct=d.changeUsd/a.priceUsd*100;d.changeAgainst=a.sessionDate;d.note='相較 AmericasOilWatch 最近收盤'
+  }else d.note='缺少可比基準，未計算漲跌';
+  if(accept(q,d,ts))return
+ }
+ if(a&&Date.parse(a.observedAt)===q.ts&&!q.didCompare&&!q.data?.straits)return;
+ if(a&&q.altOK&&accept(q,a,Date.parse(a.observedAt)))return;
+ q.error=true
+}
+let lastCompare=0,noteTimer;
+$('updateNow').onclick=()=>refresh(true);
+function quoteFeedback(prev){
+ const successful=feeds.filter(q=>!q.error&&!q.data.snapshot);
+ const changed=feeds.filter((q,i)=>q.ts>prev[i]||q.price!==prev[i+2]);
+ const result=!successful.length?'未取得新行情，保留原有報價':successful.length===1?'僅取得 '+successful[0].name+'，另一筆保留原價':changed.length?'已取得新資料':'來源尚無新報價';
+ $('quoteNote').textContent='WTI、布蘭特 · '+result+' · '+tw(checked).slice(-8);
+ $('quoteNote').hidden=false;clearTimeout(noteTimer);
+ noteTimer=setTimeout(()=>$('quoteNote').hidden=true,4600)
+}
+async function refresh(force=false){
+ if(busy)return;const prev=[...feeds.map(q=>q.ts),...feeds.map(q=>q.price)];busy=true;render();
+ const compare=force||Date.now()-lastCompare>=295000;
+ const [main,...results]=await Promise.allSettled([request(source.straits),...(compare?feeds.map(q=>request(q.url)):[])]);
+ if(compare)lastCompare=Date.now();
+ feeds.forEach((q,i)=>{
+  const d=results[i]?.value;
+  q.didCompare=compare;q.altOK=!!(Number.isFinite(d?.priceUsd)&&(d.provider||d.dataSource));
+  if(q.altOK)q.alt=d;
+  updateQuote(q,main.value)
+ });
+ busy=false;checked=Date.now();render();if(force)quoteFeedback(prev)
+}
+
+// EIA STEO, December 2026, tables 3b, 3c and 3e. Units: ten thousand barrels per day.
+// id, name, anchor x/y, production (non-OPEC for regions), use, use one year and one quarter earlier, OPEC contributions
+const bulletin = 'https://www.eia.gov/outlooks/steo/archives/dec26.pdf';
+const oilStats = [
+ ["world","全球",0,0,10221,10302,10574,10014],
+ ["us","美國",321,286,2466,2061,2109,2053],
+ ["cn","中國",1100,306,549,1625,1699,1628],
+ ["in","印度",1000,393,97,527,541,544],
+ ["ru","俄羅斯",955,204,1001,384,392,349],
+ ["br","巴西",501,500,603,332,331,321],
+ ["jp","日本",1262,319,null,280,290,259],
+ ["ca","加拿大",346,190,643,267,260,244],
+ ["mx","墨西哥",280,361,211,194,193,195],
+ ["pacific","亞洲與大洋洲",1127,416,937,3693,3849,3620],
+ ["north","北美洲",306,268,3320,2522,2563,2494],
+ ["europe","歐洲",728,249,371,1447,1461,1396],
+ ["middle","中東",884,360,682,913,990,838,[320,363,199,879]],
+ ["south","中南美洲",474,491,954,723,707,708,[121]],
+ ["eurasia","歐亞地區",967,197,1300,513,519,476],
+ ["africa","非洲",741,490,258,491,485,483,[146,29,7,21,141,172]]
+].map(([id,name,x,y,base,demand,lastYear,previous,parts=[]])=>{
+ const group=id==='world'?'world':id.length===2?'country':'region';
+ const output=base==null?null:base+parts.reduce((s,k)=>s+k,0);
+ return {id,name,x,y,base,parts,demand,output,lastYear,previous,group,
+  balance:output==null?null:output-demand,flag:group==='country'?flag(id):''}
+});
+const opecMembers={middle:['伊朗','伊拉克','科威特','沙烏地阿拉伯'],south:['委內瑞拉'],africa:['阿爾及利亞','剛果共和國','赤道幾內亞','加彭','利比亞','奈及利亞']};
+const statByID=Object.fromEntries(oilStats.map(d=>[d.id,d]));
+const fmtNum=n=>n==null?'未列':Math.abs(n).toLocaleString('en-US');
+const fmtGap=n=>n==null?'未列':(n>0?'+':n<0?'−':'')+fmtNum(n);
+const gapClass=n=>n==null?'na':n>0?'pos':n<0?'neg':'';
+const isStats=()=>$('viewer').classList.contains('statMode');
+const onGap=()=>$('viewer').dataset.mode==='balance';
+const statNumber=d=>onGap()?fmtGap(d.balance):fmtNum(d.demand);
+const statColor=d=>onGap()?gapClass(d.balance):'';
+const scopes={country:'國家',region:'地區'};
+let scope='country',statSort='demand',statDirection=-1;
+const statSet=()=>oilStats.filter(d=>d.group===scope);
+const statText=()=>onGap()?'供需差額':'消費量';
+const statName=d=>'<span class="name">'+d.flag+d.name+'</span>';
+const citeTable=(page,label)=>link(bulletin+'#page='+page,label+' ↗');
+const statLinks=(d)=>'<div class="sourceLinks">'+citeTable(38,'表 3e 消費量')+
+ (d?.id==='world'?citeTable(36,'表 3c 全球產量'):citeTable(35,'表 3b 產量')+(!d||d.parts.length?citeTable(36,'表 3c OPEC 產量'):''))+'</div>';
+const periodLabel='EIA 2026 年 12 月版 · 2026 年 7–9 月日均估計';
+function paintStats(){
+ const list=statSet(),world=statByID.world;
+ const maximum=Math.max(...list.map(d=>onGap()?Math.abs(d.balance||0):d.demand));
+ document.querySelectorAll('[data-scope]').forEach(n=>n.setAttribute('aria-pressed',n.dataset.scope===scope));
+ html('worldValue','全球'+statText()+' <strong class="'+statColor(world)+'">'+statNumber(world)+'</strong><small>萬桶／日</small>');
+ html('statLegend',onGap()?'萬桶／日 <b class="pos">＋盈餘</b><b class="neg">−缺口</b>':'平均消費量 · 萬桶／日');
+ html('metrics',list.map(d=>{
+  const number=statNumber(d),value=onGap()?d.balance:d.demand;
+  const label=d.name+' '+statText()+' '+number+(value==null?'':' 萬桶／日');
+  return '<button data-area="'+d.id+'" class="pin '+statColor(d)+'" aria-label="'+label+'" title="'+label+'" style="'+at(d.x,d.y)+'"><span class="tag">'+statName(d)+
+   '<strong>'+number+'</strong><span class="bar"><i style="width:'+Math.abs(value||0)*100/maximum+'%"></i></span></span><span class="bullseye"></span></button>'
+ }).join(''));
+ html('statStrip',list.map(d=>'<button class="panel" data-area="'+d.id+'">'+statName(d)+'<strong class="'+statColor(d)+'">'+statNumber(d)+'</strong></button>').join(''));
+ $('statStrip').scrollLeft=0;
+ paintTable()
+}
+function paintTable(){
+ const list=statSet();
+ $('tableHeading').textContent=(scope==='country'?'主要國家':'全球七大地區')+' · '+statText();
+ html('tableHeaders',[['name',scopes[scope]],['demand','消費'],['output','產量'],['balance','差額']].map(([id,title])=>
+  '<button data-rank="'+id+'" aria-label="依'+title+'排序">'+title+' '+(statSort!==id?'↕':statDirection===1?'↑':'↓')+'</button>').join(''));
+ list.sort((a,b)=>{
+  const u=a[statSort],v=b[statSort];
+  if(u==null||v==null)return u===v?0:u==null?1:-1;
+  return (statSort==='name'?u.localeCompare(v,'zh-Hant'):u-v)*statDirection
+ });
+ html('statRows',[statByID.world,...list].map(d=>'<button class="statLine" data-area="'+d.id+'">'+statName(d)+'<span>'+fmtNum(d.demand)+'</span><span>'+fmtNum(d.output)+'</span><span class="'+gapClass(d.balance)+'">'+fmtGap(d.balance)+'</span></button>').join(''))
+}
+function setScope(value){
+ scope=value;
+ zoom=1;dx=dy=0;position();paintStats()
+}
+function setMode(mode){
+ const root=$('viewer');
+ const changed=root.dataset.mode!==mode;
+ root.dataset.mode=mode;
+ root.classList.toggle('statMode',['demand','balance'].includes(mode));
+ document.querySelectorAll('#modes button').forEach(n=>n.setAttribute('aria-pressed',n.dataset.mode===mode));
+ $('listTab').querySelector('span').textContent=isStats()?(onGap()?'供需列表':'需求列表'):'報價列表';
+ if(mode==='ship'||mode==='price'){
+  const layer=document.querySelector(mode==='price'?'[data-layer^="prices"]':'[data-layer="ships"]');
+  if(!layer.checked){layer.checked=true;layer.onchange()}
+ }
+ if(isStats()){
+  statSort=onGap()?'balance':'demand';statDirection=onGap()?1:-1;
+  paintStats()
+ }
+ layerToggle(false);
+ if(changed){zoom=1;dx=dy=0}
+ showList(false);layout()
+}
+function notes(){
+ modal('石油需求與供需來源','<p class="meta">'+periodLabel+'</p><p>石油與其他液體燃料涵蓋原油、凝析油、天然氣液體等，產量含煉製增量。中國等非 OECD 經濟體採表觀消費，包含煉廠自用、損耗及船舶加油。</p>'+
+  '<h3>怎麼看差額</h3><p>產量減消費量。正值表示產量較多，負值表示消費較多。實際貿易還會受到庫存變化等因素影響，負值也不代表當地缺油。</p>'+
+  '<h3>涵蓋範圍</h3><p>國家模式列出表 3e 單獨公布消費量的 8 國。日本未單列產量，保留空缺。地區模式列出 7 區，依表 3b 的非 OPEC 產量，加上表 3c 對應的 OPEC 成員產量。全球數字直接採用 EIA 總計，分項因四捨五入可能略有差異。</p>'+
+  '<p class="meta">單位從百萬桶／日換為萬桶／日。圖中長條按當前分組內最大數值的絕對值等比例繪製。此為固定季度資料，「更新報價」只查詢油價。</p>'+
+  '<h3>美國能源資訊署（EIA）</h3><p>'+link(bulletin,'2026 年 12 月短期能源展望（PDF）')+'</p>'+statLinks(),'statistics');
+ $('dialog').scrollTop=0
+}
+function statDetail(d){
+ const max=Math.max(d.demand,d.output||0);
+ const measure=(name,v,cls)=>'<div class="row"><span>'+name+'</span><b>'+fmtNum(v)+'</b></div>'+
+  (v==null?'':'<div class="track '+cls+'"><span style="width:'+v*100/max+'%"></span></div>');
+ const compare=v=>{let n=100*(d.demand/v-1);return (n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(1)+'%'};
+ const extra=d.group==='region'?'<p class="meta">區域產量依 EIA 表 3b 的非 OPEC 產量 '+fmtNum(d.base)+
+  (d.parts.length?'，加上 '+d.parts.map((n,i)=>opecMembers[d.id][i]+' '+fmtNum(n)).join('、'):'')+' 萬桶／日計算。</p>':'';
+ const msg=d.output==null?'EIA 本期未單列日本產量，無法計算差額。':d.balance===0?'產量與消費量相同。':'每日產量比消費量'+(d.balance<0?'少':'多')+' <b>'+fmtNum(d.balance)+' 萬桶</b>。差額不等於實際進出口量。';
+ modal(d.flag+d.name+' · 石油供需','<p class="meta">'+periodLabel+'<br>石油與其他液體燃料 · 萬桶／日</p>'+
+  '<div class="energy">'+measure('每日消費量',d.demand,'')+measure('每日產量',d.output,'output')+
+  '<div class="row result"><b>供需差額</b><b class="'+gapClass(d.balance)+'">'+fmtGap(d.balance)+'</b></div><small>產量 − 消費量</small></div><p>'+msg+'</p>'+
+  '<div class="row"><span>消費量季增率</span><b>'+compare(d.previous)+'</b></div><div class="row"><span>消費量年增率</span><b>'+compare(d.lastYear)+'</b></div>'+
+  '<p class="meta">上季 '+fmtNum(d.previous)+' · 去年同期 '+fmtNum(d.lastYear)+' 萬桶／日'+(d.group==='world'?'':'<br>占全球消費量 '+(100*d.demand/statByID.world.demand).toFixed(1)+'%')+'</p>'+
+  extra+statLinks(d)+'<button class="dataNotes">統計方法與涵蓋範圍</button>'+(d.id==='world'?'':'<button class="frame" id="locateArea">在地圖上查看'+d.name+'</button>'),'statDetail');
+ $('dialog').scrollTop=0;
+ if($('locateArea'))$('locateArea').onclick=()=>{
+  $('dialog').close();showList(false);
+  if(scope!==d.group)setScope(d.group);
+  zoom=Math.min(5,Math.max(1.55,1230/rw));
+  dx=(.5-d.x/1440)*rw*zoom;dy=(.5-d.y/800)*rh*zoom+38;position()
+ }
+}
+$('modes').onclick=e=>{
+ const n=e.target.closest('button[data-mode]');if(n)setMode(n.dataset.mode)
+};
+$('statSource').onclick=notes;
+$('tableHeaders').onclick=e=>{
+ const n=e.target.closest('[data-rank]');if(!n)return;
+ const k=n.dataset.rank;
+ statDirection=k===statSort?-statDirection:k==='name'?1:-1;statSort=k;
+ paintTable();$('tableHeaders').querySelector('[data-rank="'+k+'"]').focus({preventScroll:true})
+};
+document.addEventListener('click',e=>{
+ const n=e.target.closest('[data-scope],[data-area],.dataNotes');
+ if(!n)return;
+ if(n.dataset.area)statDetail(statByID[n.dataset.area]);
+ else if(n.dataset.scope)setScope(n.dataset.scope);
+ else notes()
+});
+layout();
+loadFleet();
+setInterval(()=>{if(!document.hidden&&Date.now()-shipStart>=60000)loadFleet()},15000);
+function resumeFleet(){
+ shipPaint();
+ if(!document.hidden&&Date.now()-shipStart>=60000)loadFleet()
+}
+document.addEventListener('visibilitychange',resumeFleet);
+window.addEventListener('online',resumeFleet);
+window.addEventListener('pageshow',resumeFleet);
+refresh();
+setInterval(()=>{if(!document.hidden)refresh()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-checked>60000)refresh()});
+</script>
+</body>
+</html>
