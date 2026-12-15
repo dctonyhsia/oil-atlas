@@ -1,0 +1,50 @@
+name: Daily oil spot prices
+on:
+  schedule:
+    - cron: '17 2,8 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: daily-energy-spot
+jobs:
+  spot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Validate Energy Administration daily spot prices
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, html, json, re, urllib.request as u
+          url='https://www2.moeaea.gov.tw/oil111'
+          req=u.Request(url,headers={'User-Agent':'OilAtlas daily spot reader'})
+          raw=u.urlopen(req,timeout=35).read().decode('utf-8-sig')
+          body=html.unescape(re.sub('<[^>]+>',' ',raw))
+          body=' '.join(body.split())
+          m=re.search(r'原油現貨價格資料日期\s*[:：]\s*(\d{4}/\d{1,2}/\d{1,2})',body)
+          if not m: raise ValueError('Daily spot date unavailable')
+          day=dt.datetime.strptime(m[1],'%Y/%m/%d').date()
+          today=dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()
+          if not 0 <= (today-day).days <= 14: raise ValueError('Spot date out of range')
+          data={'date':day.isoformat(),'source':url}
+          for key,name in zip(['WTI','Dubai','Brent'],['西德州','杜拜','北海布蘭特']):
+              found=re.findall(name+r'\s*([0-9]+[.]?[0-9]*)\s*美元\s*/\s*桶',body[:m.start()])
+              if not found or not 0<float(found[-1])<500: raise ValueError('Invalid '+key)
+              data[key]=float(found[-1])
+          print(data)
+          with open('prices.json','w') as f: json.dump(data,f,sort_keys=True)
+          PY
+      - name: Publish only newer observations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/contents/spot.json"
+          sha=''
+          if gh api "$endpoint?ref=oil-cache" > prior.json 2> log; then
+            sha=$(jq -r .sha prior.json)
+            jq -r .content prior.json | base64 -d > previous.json
+            if [[ $(jq -r .date prices.json) < $(jq -r .date previous.json) ]] || cmp -s previous.json prices.json; then exit 0; fi
+          elif ! grep -q '404' log; then cat log; exit 1; fi
+          args=()
+          if [[ -n "$sha" ]]; then args=(-f "sha=$sha"); fi
+          gh api -X PUT "$endpoint" -f branch=oil-cache -f message='Update daily energy spot prices' -f content="$(base64 -w0 prices.json)" "${args[@]}" --silent
