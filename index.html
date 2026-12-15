@@ -152,7 +152,13 @@ header{height:62px;padding:0 12px}h1{font-size:18px;letter-spacing:0}.brand img{
 @media(max-height:520px) and (orientation:landscape){#voyageTools{bottom:14px;right:58px}#voyageTools button{font-size:12px;padding:0 6px}}
 #updateNow{background:var(--yellow);box-shadow:0 4px var(--ink),inset 0 -3px #efaa39;min-width:126px}
 #updateNow:disabled{opacity:.8}
-#updateNow:disabled svg{animation:spin 1.2s linear infinite}
+#updateNow[aria-busy=true] svg{animation:spin 1.2s linear infinite}
+#updateNow:disabled,#refresh:disabled{opacity:1}
+#updateNow b{line-height:1.05;white-space:nowrap}
+#updateNow b[data-left]{display:grid;gap:2px;font-size:13px}
+#updateNow b[data-left]::after{content:attr(data-left);font:800 13px/1 monospace;color:#563d10}
+#refresh:disabled{background:#e3eff4;font-variant-numeric:tabular-nums}
+@media(max-width:720px),(max-height:520px){#updateNow b[data-left]{font-size:12px;gap:1px}#updateNow b[data-left]::after{font-size:11px}}
 @keyframes spin{to{transform:rotate(360deg)}}
 #quoteNote{position:fixed;top:92px;left:50%;transform:translateX(-50%);max-width:94vw;z-index:8;color:white;background:var(--ink);border:2px solid white;box-shadow:0 3px #254f6d6e;padding:10px 16px;font-size:14px;font-weight:700;pointer-events:none;border-radius:8px;width:max-content;text-align:center}
 @media(max-width:1220px){#status{display:none}}
@@ -1150,8 +1156,7 @@ function render(){
  html('strip',quotes.map(q=>'<button class="panel" data-q="'+q.id+'">'+tile(q)+'</button>').join(''));
  rows();
  if(focus)parent.querySelector('[data-q="'+focus+'"]')?.focus({preventScroll:true});
- $('updateNow').disabled=busy;
- $('updateNow').querySelector('b').textContent=busy?'更新中…':'更新報價';
+ quoteControls();
  let count=feeds.filter(q=>q.data&&!q.error&&!q.data.snapshot).length;
  $('status').textContent=busy?'更新行情中':count===0?'快照 · 查看來源':count===1?'部分更新 · 來源':'行情來源';
  $('status').title='查看資料來源與更新時間';
@@ -1177,11 +1182,11 @@ function detail(q){
 }
 $('viewer').addEventListener('click',e=>{let node=e.target.closest('[data-q]');if(node)detail(quotes.find(q=>q.id===node.dataset.q))});
 function about(){
- modal('行情與資料來源','<p class="meta">台灣時間 · '+(busy?'正在連線':checked?'上次查詢 '+tw(checked):'尚未查詢')+'</p><h3>WTI 與布蘭特</h3><p>'+link(source.straits,'Straits 原始報價')+' 每分鐘查詢，'+link(source.api,'AmericasOilWatch')+' 每 5 分鐘比對。主要採 Yahoo Finance 近月期貨，部分時段可能有 EIA 現貨備援。報價有延遲，非交易所逐筆行情。</p>'+
+ modal('行情與資料來源','<p class="meta">台灣時間 · '+(busy?'正在連線':checked?'上次查詢 '+tw(checked):'尚未查詢')+'</p><h3>WTI 與布蘭特</h3><p>'+link(source.straits,'Straits 原始報價')+' 與 '+link(source.api,'AmericasOilWatch')+' 每 30 分鐘查詢一次。分頁開啟且可見時自動更新，手動更新共用倒數。主要採 Yahoo Finance 近月期貨，部分時段可能有 EIA 現貨備援。報價有延遲，非交易所逐筆行情。</p>'+
  feeds.map(q=>'<div class="row">'+link(q.url,q.en+' 核對資料')+'<b>'+status(q)+'</b></div><p class="meta">'+(q.error?'未能更新 · ':'')+(q.data?(q.data.straits?'Straits':'AmericasOilWatch')+' · '+(q.data.checkOnly?'來源查詢 ':'報價 ')+tw(q.ts):'顯示 2026/12/14 快照')+'</p>').join('')+
  '<div id="compare" class="meta"></div><button class="frame" id="refresh" '+(busy?'disabled':'')+'>'+(busy?'查詢中…':'重新取得報價')+'</button><h3>其他五個地區的油價快照</h3><p>'+link(source.oil,'Oilprice.com')+' · 2026/12/14 查閱。不同地區更新時間不一，點選油種可查看來源當時的延遲。</p><h3>各地需求與供需</h3><p>2026 年第 3 季的日均估計，獨立於報價更新。</p><button class="dataNotes">核對 EIA 表格與計算方式</button><h3>當下油輪</h3>'+aisInfo(),'about');
  $('compare').textContent=feeds.map(q=>q.alt?q.en+(q.alt.snapshot?' 收盤快照 $':' 比對值 $')+two(q.alt.priceUsd)+'（'+(q.alt.sessionDate||'無交易日')+'）':'').filter(Boolean).join(' · ');
- $('refresh').onclick=()=>refresh(true)
+ $('refresh').onclick=()=>refresh(true);quoteControls()
 }
 $('about').onclick=$('status').onclick=about;
 
@@ -1211,7 +1216,35 @@ function updateQuote(q,s){
  if(a&&q.altOK&&accept(q,a,Date.parse(a.observedAt)))return;
  q.error=true
 }
-let lastCompare=0,noteTimer;
+let noteTimer,quoteStart=0;
+const quotePeriod=1800000,quoteKey='oilAtlas.quotes.30m.v1';
+function quoteControls(){
+ const btn=$('updateNow'),label=btn.querySelector('b'),other=$('refresh');
+ const left=Math.max(0,Math.ceil((quoteStart+quotePeriod-Date.now())/1000));
+ const clock=[Math.floor(left/60),left%60].map(n=>String(n).padStart(2,'0')).join(':');
+ const title=busy?'更新中…':left?'更新報價 · '+clock+' 後可更新':'更新報價';
+ btn.disabled=busy||left>0;btn.title=title;
+ btn.setAttribute('aria-label',title);btn.setAttribute('aria-busy',String(busy));
+ const name=busy?'更新中…':'更新報價';
+ if(label.textContent!==name)label.textContent=name;
+ if(left&&!busy)label.dataset.left=clock;else delete label.dataset.left;
+ if(other){other.disabled=btn.disabled;other.textContent=busy?'查詢中…':left?clock+' 後可更新報價':'重新取得報價'}
+}
+function saveQuotes(){
+ const items=feeds.map(({ts,data,price,change,pct,alt,error})=>({ts,data,price,change,pct,alt,error}));
+ try{localStorage.setItem(quoteKey,JSON.stringify({start:quoteStart,checked,items}))}catch{}
+}
+function readQuotes(){
+ if(busy)return;
+ try{
+  const c=JSON.parse(localStorage.getItem(quoteKey));
+  if(!c||!Number.isFinite(c.start)||c.start>Date.now()||c.start<quoteStart||!Number.isFinite(c.checked)||c.start===quoteStart&&c.checked<=checked)return;
+  if(!Array.isArray(c.items)||c.items.length!==2||!c.items.every(v=>Number.isFinite(v.price)&&Number.isFinite(v.ts)&&v.data&&[v.change,v.pct].every(n=>n==null||Number.isFinite(n))))return;
+  quoteStart=c.start;checked=c.checked;
+  c.items.forEach(({ts,data,price,change,pct,alt,error},i)=>Object.assign(feeds[i],{ts,data,price,change,pct,alt,error}));
+  render()
+ }catch{}
+}
 $('updateNow').onclick=()=>refresh(true);
 function quoteFeedback(prev){
  const successful=feeds.filter(q=>!q.error&&!q.data.snapshot);
@@ -1222,17 +1255,27 @@ function quoteFeedback(prev){
  noteTimer=setTimeout(()=>$('quoteNote').hidden=true,4600)
 }
 async function refresh(force=false){
- if(busy)return;const prev=[...feeds.map(q=>q.ts),...feeds.map(q=>q.price)];busy=true;render();
- const compare=force||Date.now()-lastCompare>=295000;
- const [main,...results]=await Promise.allSettled([request(source.straits),...(compare?feeds.map(q=>request(q.url)):[])]);
- if(compare)lastCompare=Date.now();
- feeds.forEach((q,i)=>{
-  const d=results[i]?.value;
-  q.didCompare=compare;q.altOK=!!(Number.isFinite(d?.priceUsd)&&(d.provider||d.dataSource));
-  if(q.altOK)q.alt=d;
-  updateQuote(q,main.value)
- });
- busy=false;checked=Date.now();render();if(force)quoteFeedback(prev)
+ if(busy)return;
+ async function run(){
+  if(busy)return;
+  readQuotes();
+  if(Date.now()-quoteStart<quotePeriod||(!force&&document.hidden)||!navigator.onLine){quoteControls();return}
+  const prev=[...feeds.map(q=>q.ts),...feeds.map(q=>q.price)];
+  busy=true;quoteStart=Date.now();saveQuotes();render();
+  try{
+   const [main,...results]=await Promise.allSettled([request(source.straits),...feeds.map(q=>request(q.url))]);
+   feeds.forEach((q,i)=>{
+    const d=results[i]?.value;
+    q.didCompare=true;q.altOK=!!(Number.isFinite(d?.priceUsd)&&(d.provider||d.dataSource));
+    if(q.altOK)q.alt=d;
+    updateQuote(q,main.value)
+   })
+  }finally{
+   busy=false;checked=Date.now();saveQuotes();render();if(force)quoteFeedback(prev)
+  }
+ }
+ if(navigator.locks)return navigator.locks.request(quoteKey,run);
+ return run()
 }
 
 // EIA STEO, December 2026, tables 3b, 3c and 3e. Units: ten thousand barrels per day.
@@ -1387,9 +1430,17 @@ function resumeFleet(){
 document.addEventListener('visibilitychange',resumeFleet);
 window.addEventListener('online',resumeFleet);
 window.addEventListener('pageshow',resumeFleet);
-refresh();
-setInterval(()=>{if(!document.hidden)refresh()},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-checked>60000)refresh()});
+function quoteTick(){
+ if(document.hidden||busy)return;
+ if(Date.now()-quoteStart>=quotePeriod&&navigator.onLine)refresh();
+ else quoteControls()
+}
+window.addEventListener('storage',e=>{if(e.key===quoteKey)readQuotes()});
+document.addEventListener('visibilitychange',quoteTick);
+window.addEventListener('online',quoteTick);
+window.addEventListener('pageshow',quoteTick);
+readQuotes();render();quoteTick();
+setInterval(quoteTick,1000);
 
 // Oil Atlas arcade. All objects below belong to the fictional game, not the AIS feed.
 (()=>{
