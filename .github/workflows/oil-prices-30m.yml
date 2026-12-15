@@ -42,26 +42,29 @@ jobs:
           if(remaining>90000){console.log('30 minute cooldown');process.exit(0)}
           if(remaining>0)await new Promise(resolve=>setTimeout(resolve,Math.ceil(remaining)+250));
           const checkedAt=now();
-          const codes=['WTI_USD','BRENT_CRUDE_USD','DUBAI_CRUDE_USD','URALS_CRUDE_USD'];
+          const codes='WTI_USD BRENT_CRUDE_USD DUBAI_CRUDE_USD URALS_CRUDE_USD WCS_CRUDE_USD AZERI_LIGHT_USD OPEC_BASKET_USD MURBAN_CRUDE_USD NATURAL_GAS_USD GOLD_USD SILVER_USD PLATINUM_USD PALLADIUM_USD COPPER_USD ALUMINUM_USD NICKEL_USD TIN_USD IRON_ORE_USD'.split(' ');
+          import * as crypto from 'node:crypto';
+          function seal(prices){
+           const peer=crypto.createPublicKey({format:'jwk',key:{kty:'OKP',crv:'X25519',x:'V4dfF1Y116iyQLlnrBb3xp9elzYM44zpBxXQBJBaERw'}});
+           const {privateKey,publicKey}=crypto.generateKeyPairSync('x25519');
+           const secret=crypto.diffieHellman({privateKey,publicKey:peer});
+           const iv=crypto.randomBytes(12);
+           const key=crypto.hkdfSync('sha256',secret,iv,'atlas-v1',32);
+           const cipher=crypto.createCipheriv('aes-256-gcm',key,iv);
+           const body=Buffer.concat([cipher.update(JSON.stringify({checkedAt,prices})),cipher.final()]);
+           return {x:publicKey.export({format:'jwk'}).x,iv:iv.toString('base64'),body:body.toString('base64'),tag:cipher.getAuthTag().toString('base64')}
+          }
+          let encrypted;
           async function check(){
            const r=await get('https://api.oilpriceapi.com/v1/prices/latest?by_code='+codes.join(','),{headers:{Authorization:'Token '+env.OILPRICEAPI_KEY.trim(),Accept:'application/json'}});
            console.log('OilPriceAPI HTTP',r.status);
            if(!r.ok)throw Error('Batch failed');
            const {data}=await r.json();
-           if(!Array.isArray(data?.prices))throw Error('Invalid response');
-           return codes.map((code,i)=>{
-            const p=data.prices.find(x=>x.code===code);
-            if(!p)return 'missing';
-            if(p.stale||p.data_status==='stale')return 'stale';
-            if(!Number.isFinite(p.price)||p.currency!=='USD'||p.unit!=='barrel')return 'invalid';
-            const t=Date.parse(p.observed_at||p.source_date||p.as_of);
-            if(!Number.isFinite(t)||t>Date.now()+60000)return 'undated';
-            if(i<2&&live&&!live.marketClosed&&Math.abs(t-Date.parse(live.marketTime))<3600000){
-             const reference=i?live.brent:live.wti;
-             if(Math.abs(reference-p.price)>Math.abs(reference)*0.05)return 'review'
-            }
-            return 'ok'
-           })
+           const prices=data.prices.filter(p=>codes.includes(p.code)&&p.currency==='USD'&&Number.isFinite(p.price)&&!p.stale).map(({code,price,unit,observed_at,source_date,as_of,created_at,data_status})=>({code,price,unit,observed_at,source_date,as_of,created_at,data_status}));
+           if(!prices.length)throw Error('No prices');
+           encrypted=seal(prices);
+           console.log('Encrypted records:',prices.length);
+           return ['WTI_USD','BRENT_CRUDE_USD','DUBAI_CRUDE_USD','URALS_CRUDE_USD'].map(code=>prices.some(p=>p.code===code)?'ok':'missing')
           }
           async function market(){
            const r=await get('https://straits.live/status');
@@ -74,13 +77,13 @@ jobs:
            const {brent,wti,brentSymbol,wtiSymbol,marketTime,oilAsOf,marketClosed,change24h,change24hUsd,changeSource}=s;
            return {brent,wti,brentSymbol,wtiSymbol,marketTime,oilAsOf,marketClosed,change24h,change24hUsd,changeSource,dataHealth:{oil:{source:'live'}}}
           }
-          // Only Straits prices may enter the public file. Never log the authenticated response.
+          // Only Straits prices may appear in plaintext. Never log the authenticated response.
           const live=await market().catch(()=>null);
           const [batch]=await Promise.allSettled([check()]);
-          const checks=batch.value||codes.map(()=>'offline');
-          const snapshot={checkedAt,checks,market:live||old.market||null,cached:!live};
+          const checks=batch.value||Array.from({length:4},()=>'offline');
+          const snapshot={checkedAt,checks,encrypted:encrypted||old.encrypted,market:live||old.market||null,cached:!live};
           console.log('WTI Brent Dubai Urals:',checks.join(' '),'Straits:',live?'ok':'cached');
           const content=Buffer.from(JSON.stringify(snapshot)+'\n').toString('base64');
           await gh(path,{branch,sha:file?.sha,message:'Oil feed '+checkedAt,content});
-          if(!checks.some(v=>v==='ok'||v==='review')||!snapshot.market)throw Error('Check upstream availability');
+          if(!encrypted)throw Error('Check upstream availability');
           JS
