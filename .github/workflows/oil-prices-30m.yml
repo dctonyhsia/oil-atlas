@@ -1,0 +1,86 @@
+name: Oil Atlas 30m
+on:
+  schedule:
+    - cron: '0,30 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: oil-atlas-30m
+  cancel-in-progress: false
+jobs:
+  quotes:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Update shared quotes
+        env:
+          OILPRICEAPI_KEY: ${{ secrets.OILPRICEAPI_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const env=process.env, now=()=>new Date().toISOString();
+          const api='https://api.github.com/repos/'+env.GITHUB_REPOSITORY;
+          const branch='oil-cache', path='/contents/quotes.json';
+          async function get(url,options={}){
+           return fetch(url,{...options,signal:AbortSignal.timeout(15000),redirect:'error'})
+          }
+          async function gh(route,body,optional=false){
+           const r=await get(api+route,{headers:{Authorization:'Bearer '+env.GH_TOKEN,'Content-Type':'application/json'},method:body?(route===path?'PUT':'POST'):'GET',body:JSON.stringify(body)});
+           if(optional&&r.status===404)return null;
+           if(!r.ok)throw Error('Cache HTTP '+r.status);
+           return r.json()
+          }
+          if(!env.OILPRICEAPI_KEY?.trim())throw Error('Missing OILPRICEAPI_KEY');
+          if(!await gh('/git/ref/heads/'+branch,undefined,true))
+           await gh('/git/refs',{ref:'refs/heads/'+branch,sha:env.GITHUB_SHA});
+          const file=await gh(path+'?ref='+branch,undefined,true);
+          const old=file?JSON.parse(Buffer.from(file.content,'base64').toString()):{};
+          const remaining=Date.parse(old.checkedAt)+1800000-Date.now();
+          if(remaining>90000){console.log('30 minute cooldown');process.exit(0)}
+          if(remaining>0)await new Promise(resolve=>setTimeout(resolve,Math.ceil(remaining)+250));
+          const checkedAt=now();
+          const codes=['WTI_USD','BRENT_CRUDE_USD','DUBAI_CRUDE_USD','URALS_CRUDE_USD'];
+          async function check(){
+           const r=await get('https://api.oilpriceapi.com/v1/prices/latest?by_code='+codes.join(','),{headers:{Authorization:'Token '+env.OILPRICEAPI_KEY.trim(),Accept:'application/json'}});
+           console.log('OilPriceAPI HTTP',r.status);
+           if(!r.ok)throw Error('Batch failed');
+           const {data}=await r.json();
+           if(!Array.isArray(data?.prices))throw Error('Invalid response');
+           return codes.map((code,i)=>{
+            const p=data.prices.find(x=>x.code===code);
+            if(!p)return 'missing';
+            if(p.stale||p.data_status==='stale')return 'stale';
+            if(!Number.isFinite(p.price)||p.currency!=='USD'||p.unit!=='barrel')return 'invalid';
+            const t=Date.parse(p.observed_at||p.source_date||p.as_of);
+            if(!Number.isFinite(t)||t>Date.now()+60000)return 'undated';
+            if(i<2&&live&&!live.marketClosed&&Math.abs(t-Date.parse(live.marketTime))<3600000){
+             const reference=i?live.brent:live.wti;
+             if(Math.abs(reference-p.price)>Math.abs(reference)*0.05)return 'review'
+            }
+            return 'ok'
+           })
+          }
+          async function market(){
+           const r=await get('https://straits.live/status');
+           if(!r.ok)throw Error('Straits HTTP '+r.status);
+           const s=await r.json();
+           const t=Date.parse(s.marketTime),c=Date.parse(s.oilAsOf);
+           if(s.dataHealth?.oil?.source!=='live'||!(Math.abs(t-c)<7200000)||Math.max(t,c)>Date.now()+60000)throw Error('No current futures');
+           if(![s.wti,s.brent].every(Number.isFinite)||![s.wtiSymbol,s.brentSymbol].every(v=>typeof v==='string'&&/^[A-Z0-9.=-]{2,24}$/.test(v)))throw Error('Unknown contract');
+           if(t<Date.parse(old.market?.marketTime)||c<Date.parse(old.market?.oilAsOf))throw Error('Older quote');
+           const {brent,wti,brentSymbol,wtiSymbol,marketTime,oilAsOf,marketClosed,change24h,change24hUsd,changeSource}=s;
+           return {brent,wti,brentSymbol,wtiSymbol,marketTime,oilAsOf,marketClosed,change24h,change24hUsd,changeSource,dataHealth:{oil:{source:'live'}}}
+          }
+          // Only Straits prices may enter the public file. Never log the authenticated response.
+          const live=await market().catch(()=>null);
+          const [batch]=await Promise.allSettled([check()]);
+          const checks=batch.value||codes.map(()=>'offline');
+          const snapshot={checkedAt,checks,market:live||old.market||null,cached:!live};
+          console.log('WTI Brent Dubai Urals:',checks.join(' '),'Straits:',live?'ok':'cached');
+          const content=Buffer.from(JSON.stringify(snapshot)+'\n').toString('base64');
+          await gh(path,{branch,sha:file?.sha,message:'Oil feed '+checkedAt,content});
+          if(!checks.some(v=>v==='ok'||v==='review')||!snapshot.market)throw Error('Check upstream availability');
+          JS
